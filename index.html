@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612141147" data-app>
+<meta name="vaad-build" content="202612141543" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -194,6 +194,7 @@ body.locked #app{display:none}
 body.saas span.saasonly,body.saas button.saasonly,body.saas label.saasonly{display:inline-flex!important}body.saas div.saasonly{display:block!important}
 body.saas #adminLock{display:none!important}
 body.saas button.saasonly.sa-off{display:none!important}
+body.saas:not(.sa-admin) .sa-admin-only{display:none!important}
 #saasScreen{position:fixed;inset:0;background:#1a2a3a;z-index:9998;overflow:auto;padding:20px;display:none}
 body.saas.locked #saasScreen{display:block}
 .sa-card{background:#fff;border-radius:14px;padding:26px 24px;max-width:400px;margin:6vh auto 0;box-shadow:0 8px 40px rgba(0,0,0,.4);color:#1a1a18}
@@ -607,8 +608,8 @@ body.tenant #tenantView{display:block}
             <button class="btn btn-outline btn-sm" onclick="exportBackup()">💾 הורד גיבוי (JSON)</button>
             <label class="btn btn-outline btn-sm" style="cursor:pointer">♻️ שחזר מגיבוי<input type="file" accept=".json" style="display:none" onchange="importBackup(this.files[0]);this.value=''"></label>
             <button class="btn btn-ghost btn-sm nosaas" onclick="reloadEmbedded()">📄 טען את הנתונים ששמורים בקובץ</button>
-            <button class="btn btn-ghost btn-sm" onclick="exportFull()" title="כל הנתונים וכל ההגדרות — למעבר למערכת אחרת">📦 ייצוא מלא (נתונים + הגדרות)</button>
-            <label class="btn btn-ghost btn-sm saasonly" style="cursor:pointer">📥 ייבוא מלא<input type="file" accept=".json" style="display:none" onchange="importFull(this.files[0]);this.value=''"></label>
+            <button class="btn btn-ghost btn-sm sa-admin-only" onclick="exportFull()" title="כל הנתונים וכל ההגדרות — למעבר למערכת אחרת">📦 ייצוא מלא (נתונים + הגדרות)</button>
+            <label class="btn btn-ghost btn-sm saasonly sa-admin-only" style="cursor:pointer">📥 ייבוא מלא<input type="file" accept=".json" style="display:none" onchange="importFull(this.files[0]);this.value=''"></label>
           </div>
         </div>
 
@@ -1118,6 +1119,8 @@ const KV = {}; // במצב SAAS: כל ההגדרות והנתונים של הו�
 const LOCAL_KEYS = new Set(['darkMode']); // העדפות מכשיר — נשארות בדפדפן גם במצב SAAS
 function lsGet(k, def) { if (SAAS && !LOCAL_KEYS.has(k)) return Object.prototype.hasOwnProperty.call(KV, k) ? KV[k] : def; try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
 function lsSet(k, v) { if (SAAS && !LOCAL_KEYS.has(k)) { KV[k] = String(v); return; } try { localStorage.setItem(k, v); } catch (e) {} }
+/* במערכת לכמה ועדים: פעולות של הורדת קובץ האתר / העברה מלאה — רק למנהל המערכת */
+function saasAdminOnly() { if (SAAS && !(typeof SA !== 'undefined' && SA.admin)) { toast('⛔ רק מנהל המערכת יכול לבצע פעולה זו', true); return true; } return false; }
 function lsDel(k) { if (SAAS && !LOCAL_KEYS.has(k)) { delete KV[k]; return; } try { localStorage.removeItem(k); } catch (e) {} }
 
 /* ─────────────── מצב ─────────────── */
@@ -3824,6 +3827,7 @@ function clearAllData() {
 }
 /* ייצוא מלא: כל הנתונים וכל ההגדרות (סקריפט, נוסחים, חברי ועד…) — למעבר למערכת לכמה ועדים */
 function exportFull() {
+  if (saasAdminOnly()) return;
   const kv = {};
   if (SAAS) Object.keys(KV).forEach(k => kv[k] = KV[k]);
   else { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!LOCAL_KEYS.has(k)) kv[k] = localStorage.getItem(k); } } catch (e) {} }
@@ -3877,6 +3881,7 @@ function buildPublicHTML(root) {
   return '<!DOCTYPE html>\n' + clone.outerHTML;
 }
 function exportUpdatedHTML() {
+  if (saasAdminOnly()) return;
   const html = buildPublicHTML(); if (!html) return;
   downloadBlob(html, 'index.html', 'text/html;charset=utf-8');
   toast('✅ הקובץ index.html הורד — העלה אותו לאתר (Netlify) במקום הקודם');
@@ -4072,6 +4077,7 @@ function cloudSchedule() { // פרסום אוטומטי דקה אחרי השינ
 function setCloudAuto(on) { S.settings.cloudAuto = !!on; lsSet('vaadSettings', JSON.stringify(S.settings)); if (on) cloudSchedule(); toast(on ? '✅ כל שינוי יפורסם אוטומטית תוך דקה' : 'הפרסום האוטומטי כובה'); }
 /* העלאת גרסה חדשה של האתר (קובץ שקיבלת) — הנתונים שלך נכנסים לתוכה, והיא מפורסמת */
 function uploadNewVersion(file) {
+  if (saasAdminOnly()) return;
   if (!file) return;
   if (!emailReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
   const fr = new FileReader();
@@ -4089,6 +4095,7 @@ function uploadNewVersion(file) {
 }
 /* קובץ הטעינה ל-Netlify — מעלים אותו פעם אחת בלבד */
 function downloadLoader() {
+  if (saasAdminOnly()) return;
   if (!emailReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
   const fb = buildPublicHTML(); if (!fb) return;
   const url = S.settings.emailUrl, org = esc(S.settings.orgName || 'ועד הבית');
@@ -4500,6 +4507,7 @@ async function saOpenOrg(id) {
   SA.readOnly = !!(d.expired || !d.active) && !SA.admin;
   saBanner();
   $('saasAdminBtn').classList.toggle('sa-off', !SA.admin);
+  document.body.classList.toggle('sa-admin', !!SA.admin);
   $('saasSwitchBtn').classList.toggle('sa-off', !(SA.orgs.length > 1 || SA.admin));
   document.title = (d.name || 'ועד בית') + ' — ניהול ועד בית';
   SA.lastSnap = '';
@@ -4621,7 +4629,7 @@ async function saasChangePass() {
 
 /* ─── ייבוא מלא (מעבר מהאתר הישן) ─── */
 function importFull(file) {
-  if (!file || !SAAS) return;
+  if (!file || !SAAS || saasAdminOnly()) return;
   if (SA.readOnly) { toast('❌ קריאה בלבד — אי אפשר לייבא', true); return; }
   const fr = new FileReader();
   fr.onload = e => {
