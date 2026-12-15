@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612150948" data-app>
+<meta name="vaad-build" content="202612151118" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -802,6 +802,24 @@ body.tenant #tenantView{display:block}
   </div>
 </div>
 
+<div class="modal-overlay hidden" id="resFindModal" data-app>
+  <div class="modal wide">
+    <div class="modal-header"><h2 id="rfTitle" data-dyn>🔍 תשלומים לא משויכים</h2><button class="modal-close" onclick="closeModal('resFindModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="hint" style="margin-bottom:8px">כאן מופיעים תשלומים מנדרים, מהבנק ומשאר המקורות <b>שלא שויכו לאף דייר</b> (או שסומנו "לא שייך לוועד"), ונראים מתאימים לדייר הזה — לפי שם, טלפון או סכום. "✓ שייך" משייך רק את התשלום הזה; "שייך + כל התשלומים בשם הזה" גם מוסיף את השם ככינוי של הדייר.</div>
+      <div class="controls-row" style="margin-bottom:8px">
+        <div class="field-group"><label>מקור</label><select id="rfSource" onchange="renderResFind()"><option value="all">הכל</option><option value="nd">💳 נדרים (אשראי)</option><option value="bank">🏦 בנק</option><option value="other">מזומן / אחר</option></select></div>
+        <div class="field-group"><label>חיפוש לפי שם אחר / סכום</label><input type="text" id="rfSearch" placeholder="לדוגמה: שם בן הזוג" oninput="renderResFind()"></div>
+        <label class="check" style="align-self:flex-end"><input type="checkbox" id="rfAmount" onchange="renderResFind()"> גם לפי סכום (דמי ועד)</label>
+        <label class="check" style="align-self:flex-end" title="מציג גם תשלומים שכבר שויכו לדייר אחר, אבל השם או הטלפון מתאימים לדייר הזה — למקרה ששויכו בטעות"><input type="checkbox" id="rfOthers" onchange="renderResFind()"> גם תשלומים ששויכו לדייר אחר</label>
+        <button class="btn btn-primary btn-sm" id="rfNdBtn" style="align-self:flex-end" onclick="rfPullNedarim()">🔄 בדוק שוב בנדרים</button>
+        <button class="btn btn-ghost btn-sm" style="align-self:flex-end" onclick="closeModal('resFindModal');switchTab('settings')" title="דפי בנק נטענים מקובץ — בטאב ייבוא והגדרות">🏦 טעינת דף בנק</button>
+      </div>
+      <div id="rfMsg" data-dyn></div>
+      <div id="rfList" data-dyn></div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="assignModal" data-app>
   <div class="modal" style="max-width:500px">
     <div class="modal-header"><h2>🔗 שיוך תשלום לדייר</h2><button class="modal-close" onclick="closeModal('assignModal')">✕</button></div>
@@ -1842,6 +1860,7 @@ function renderResident() {
     '<button class="btn btn-primary btn-sm" onclick="previewEmail(\'' + r.id + '\')"' + (r.email ? '' : ' disabled title="אין מייל לדייר"') + '>✉️ שלח פירוט במייל</button>' +
     '<button class="btn btn-outline btn-sm" onclick="printStatements([\'' + r.id + '\'])">🖨️ פירוט PDF</button>' +
     (c.status === 'debt' ? '<a class="btn btn-wa btn-sm" target="_blank" href="' + waLink(r) + '">💬 WhatsApp</a>' : '') +
+    '<button class="btn btn-outline btn-sm" onclick="openResFind(\'' + r.id + '\')" title="בודק שוב בנדרים ובבנק אם יש תשלומים של הדייר שלא שויכו אליו">🔄 בדיקת תשלומים (נדרים + בנק)</button>' +
     '<button class="btn btn-ghost btn-sm" onclick="openCommModal(\'' + r.id + '\')">📝 רישום שיחה</button></div>';
   if (link) h += '<div class="linkbox">🔗 קישור אישי: <code>' + esc(link) + '</code><button class="btn btn-outline btn-xs" onclick="copyText(\'' + esc(link) + '\')">📋 העתק</button></div>';
   if (c.ledger.length) {
@@ -1849,15 +1868,29 @@ function renderResident() {
     h += '<div class="months-grid">' + c.ledger.map(m => '<div class="mcell m-' + (m.i === c.curI && m.st !== 'full' ? 'cur' : m.st) + '" title="' + mName(m.i) + ': שולם ' + cur(m.paid) + ' מתוך ' + cur(m.fee) + '"><b>' + mLabel(m.i) + '</b>' + (m.exempt ? 'פטור' : m.st === 'full' ? '✓' : cur(m.paid) + '/' + cur(m.fee)) + '</div>').join('') + '</div>';
     h += '<div class="hint" style="margin-bottom:6px">' + (r.noSplit ? 'לדייר הזה החוב לא מחולק: כל תשלום נרשם קודם לחודש שבו שולם, והיתרה ממנו — לחודש הפתוח הכי ישן. <a href="#" onclick="openResidentModal(\'' + r.id + '\');return false">שינוי</a>' : 'התשלומים משויכים לפי תאריך התשלום: תשלום מ-12 החודשים האחרונים — לחודשי השנה האחרונה, תשלום ישן יותר — לחודשים הישנים (עודף עובר לתקופה השנייה). <a href="#" onclick="openResidentModal(\'' + r.id + '\');return false">לבטל את החלוקה לדייר הזה</a>') + '</div>';
   }
-  h += '<h3 class="sub">💳 התשלומים (' + c.pays.length + ')</h3>';
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px"><h3 class="sub" style="margin:0">💳 התשלומים (' + c.pays.length + ')</h3>' +
+    '<button class="btn btn-outline btn-sm" onclick="openResFind(\'' + r.id + '\')" title="מחפש בנדרים ובבנק תשלומים שאולי שייכים לדייר הזה ולא שויכו">🔍 חפש תשלומים לא משויכים</button></div>';
   if (c.pays.length) {
     h += '<div class="overflow-x"><table class="tbl cards"><thead><tr><th>תאריך</th><th>אמצעי</th><th>שם בתשלום</th><th>הערה</th><th>סכום</th><th></th></tr></thead><tbody>' +
       c.pays.slice().reverse().map(p => '<tr><td data-l="תאריך">' + dmy(p.date) + '</td><td data-l="אמצעי"><span class="src src-' + esc(p.source) + '">' + esc(p.source) + '</span>' + (p.keva ? ' <span class="badge" title="הוראת קבע">הו״ק</span>' : '') + '</td><td data-l="שם" class="small">' + esc(p.name) + (p.rid ? ' <span class="hint">(שויך ידנית)</span>' : '') + '</td><td data-l="הערה" class="small">' + esc(p.note) + '</td><td data-l="סכום" class="num" style="color:var(--green)">' + cur(p.amount) + '</td><td><button class="icon-btn" title="עריכה" onclick="openPaymentModal(\'' + p.id + '\')">✏️</button></td></tr>').join('') +
       '</tbody><tfoot><tr><td colspan="4">סה״כ</td><td class="num" data-l="שולם">' + cur(c.paid) + '</td><td></td></tr></tfoot></table></div>';
   } else h += '<div class="empty-state" style="padding:16px">לא נמצאו תשלומים. אם הדייר שילם — בדוק בטאב "תשלומים" את הרשימה "לא משויכים", או הוסף כינוי בעריכת הפרטים.</div>';
   h += '<h3 class="sub">🔍 כינויים לזיהוי תשלומים</h3><div>' + r.aliases.map(a => '<span class="pill">' + esc(a) + '</span>').join('') + '</div>';
-  if (comms.length) h += '<h3 class="sub">💬 יומן תקשורת</h3>' + comms.map(commItem).join('');
+  const mails = comms.filter(x => x.channel === 'מייל'), talks = comms.filter(x => x.channel !== 'מייל');
+  h += '<h3 class="sub">📧 מיילים שנשלחו לדייר (' + mails.length + ')</h3>';
+  h += mails.length ? '<div class="overflow-x"><table class="tbl"><thead><tr><th>תאריך</th><th>מה נשלח</th><th>פרטים</th></tr></thead><tbody>' +
+      mails.slice().sort((x, y) => y.date - x.date).map(m => { const k = mailKind(m); return '<tr><td style="white-space:nowrap">' + dmy(m.date) + (m.at ? ' <span class="muted small">' + esc(m.at) + '</span>' : '') + '</td><td style="white-space:nowrap">' + k.label + '</td><td class="small">' + esc(k.detail) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>'
+    : '<div class="muted small" style="margin-bottom:8px">עדיין לא נשלחו מיילים לדייר הזה' + (r.email ? '' : ' (אין לו כתובת מייל)') + '.</div>';
+  if (talks.length) h += '<h3 class="sub">💬 יומן תקשורת</h3>' + talks.map(commItem).join('');
   div.innerHTML = h;
+}
+/* סוג המייל שנשלח (לפי מה שנרשם ביומן) */
+const nowHM = () => new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
+function mailKind(m) {
+  const n = String(m.note || ''), k = m.kind || (/דוח כספי/.test(n) ? 'finance' : /פירוט/.test(n) ? 'statement' : '');
+  return {label: k === 'finance' ? '📄 דוח הוצאות / דוח כספי' : k === 'statement' ? '💳 פירוט תשלומים' : '✉️ מייל',
+    detail: n.replace(/^נשלח (דוח כספי: |פירוט חשבון במייל ?· ?)?/, '')};
 }
 const mini = (l, v, n, col) => '<div class="mini-stat"><div class="ml">' + l + '</div><div class="mv" style="color:' + col + '">' + v + '</div><div class="mn">' + n + '</div></div>';
 
@@ -1916,6 +1949,8 @@ function renderUnassignedBox() {
     (arr.length > 60 ? '<div class="muted small">ועוד ' + (arr.length - 60) + ' שמות…</div>' : '') + '</details>';
 }
 const STOP = new Set(['משפחת','משפ','הפועלים','דיסקונט','מזרחי','לאומי','בנק','הדואר','יל','או','מי','ויה','וי','משפחה','יצחק','אברהם','שלמה','משה','יעקב','יוסף','חיים','אהרן','מרדכי','מאיר','נתן','אליעזר','שלום','זלמן','יהודה','דוד','לוי','כהן','בע"מ']);
+/* טלפון להשוואה: 9 הספרות האחרונות */
+function phoneKey(s) { const d = String(s || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 function tokens(s) { return String(s || '').split(/[\s\-–,.()\/]+/).map(norm).filter(t => t.length >= 3 && !STOP.has(t)); }
 function suggestResidents(name) {
   const tk = tokens(name); if (!tk.length) return [];
@@ -1925,6 +1960,73 @@ function suggestResidents(name) {
   }).sort((a, b) => (isActive(b) ? 1 : 0) - (isActive(a) ? 1 : 0)).slice(0, 3);
 }
 let _assignPid = null;
+
+/* ═══ חיפוש תשלומים לדייר מסוים — מנדרים ומהבנק, עם אפשרות שיוך ═══ */
+let _rfRid = null;
+function resFindCands(r) {
+  rebuild();
+  const q = norm($('rfSearch').value || ''), src = $('rfSource').value, byAmt = $('rfAmount').checked;
+  const ph = new Set([r.phone, r.phone2].map(phoneKey).filter(Boolean));
+  const out = [];
+  const others = $('rfOthers') && $('rfOthers').checked;
+  S.payments.forEach(p => {
+    const own = IDX.owner.get(p.id);
+    if (own && (own.id === r.id || !others)) return; // כבר משויך
+    if (src === 'nd' && p.source !== 'אשראי') return;
+    if (src === 'bank' && p.source !== 'בנק') return;
+    if (src === 'other' && ['אשראי', 'בנק'].includes(p.source)) return;
+    const why = []; let sc = 0;
+    if (p.phone && ph.has(phoneKey(p.phone))) { why.push('📞 טלפון תואם'); sc += 5; }
+    if (suggestResidents(p.name).some(x => x.id === r.id)) { why.push('👤 שם דומה'); sc += 3; }
+    if (q && (norm(p.name).includes(q) || norm(p.note || '').includes(q) || String(p.amount).includes(q))) { why.push('🔎 תואם לחיפוש'); sc += 4; }
+    const amt = Math.abs(p.amount - (r.fee || 0)) < 0.01 || (r.fee && Math.abs(p.amount / r.fee - Math.round(p.amount / r.fee)) < 0.001 && p.amount <= r.fee * 12);
+    if (amt && byAmt) { why.push('₪ סכום תואם לדמי הוועד'); sc += 1; }
+    if (!sc) return;
+    if (q && !why.includes('🔎 תואם לחיפוש') && !why.includes('📞 טלפון תואם')) return; // בחיפוש — רק מה שתואם
+    out.push({p, why, sc: sc + (inTenancy(r, p.date) ? 1 : -2) - (own ? 3 : 0), inT: inTenancy(r, p.date), own});
+  });
+  return out.sort((x, y) => y.sc - x.sc || y.p.date - x.p.date).slice(0, 200);
+}
+function openResFind(rid) {
+  const r = resById(rid); if (!r) return; _rfRid = rid;
+  $('rfTitle').textContent = '🔄 בדיקת תשלומים — ' + r.apt + ' · ' + r.tenantName; if ($('rfOthers')) $('rfOthers').checked = false;
+  $('rfSearch').value = ''; $('rfMsg').innerHTML = '';
+  $('rfNdBtn').style.display = ndReady() ? '' : 'none';
+  renderResFind(); openModal('resFindModal');
+}
+function renderResFind() {
+  const r = resById(_rfRid); if (!r) return;
+  const L = resFindCands(r);
+  const srcB = s => '<span class="badge" style="background:' + (s === 'אשראי' ? '#e8f0f8;color:#2c5f8a' : s === 'בנק' ? '#eef7ee;color:#2d7a4f' : '#f3f1ea;color:#5a584f') + '">' + (s === 'אשראי' ? '💳 נדרים' : s === 'בנק' ? '🏦 בנק' : esc(s)) + '</span>';
+  $('rfList').innerHTML = L.length ? '<div class="overflow-x"><table class="tbl"><thead><tr><th>תאריך</th><th>מקור</th><th>שם בתשלום</th><th class="num">סכום</th><th>למה הוצע</th><th></th></tr></thead><tbody>' +
+    L.map(x => '<tr' + (x.inT ? '' : ' style="opacity:.6"') + '><td>' + dmy(x.p.date) + '</td><td>' + srcB(x.p.source) + '</td><td>' + esc(x.p.name) + (x.p.note ? '<div class="small muted">' + esc(x.p.note) + '</div>' : '') +
+      (x.p.ignored ? '<div class="small" style="color:#b9650f">סומן "לא שייך לוועד"</div>' : '') + (x.own ? '<div class="small" style="color:#b9650f">משויך עכשיו ל: ' + esc(x.own.apt + ' ' + x.own.tenantName) + '</div>' : '') + '</td><td class="num">' + cur(x.p.amount) + '</td>' +
+      '<td class="small">' + x.why.join('<br>') + (x.inT ? '' : '<br><span style="color:var(--red)">⚠ מחוץ לתקופת המגורים</span>') + '</td>' +
+      '<td style="white-space:nowrap">' + (x.own ? '<button class="btn btn-outline btn-xs" onclick="rfMove(\'' + x.p.id + '\')">↪ העבר לדייר הזה</button></td></tr>' : '<button class="btn btn-green btn-xs" onclick="rfAssign(\'' + x.p.id + '\',\'one\')">✓ שייך</button> ' +
+      '<button class="btn btn-ghost btn-xs" title="מוסיף את השם ככינוי — וכל התשלומים בשם הזה ישויכו אוטומטית, גם בעתיד" onclick="rfAssign(\'' + x.p.id + '\',\'alias\')">✓ שייך + כל התשלומים בשם הזה</button></td></tr>')).join('') +
+    '</tbody></table></div>' : '<div class="empty-state">לא נמצאו תשלומים לא משויכים שמתאימים לדייר הזה' + ($('rfAmount').checked ? '' : '<br><span class="small">אפשר לסמן "גם לפי סכום", או לחפש לפי שם אחר</span>') + '</div>';
+  alignNumHeads($('resFindModal'));
+}
+function rfAssign(pid, mode) { doAssign(pid, _rfRid, mode); setTimeout(renderResFind, 50); }
+/* העברת תשלום שכבר משויך לדייר אחר — לדייר הנוכחי */
+function rfMove(pid) {
+  const p = S.payments.find(x => x.id === pid), r = resById(_rfRid), o = IDX.owner.get(pid); if (!p || !r) return;
+  askConfirm('↪ העברת תשלום', 'להעביר את התשלום מ-' + dmy(p.date) + ' (' + cur(p.amount) + ', "' + esc(p.name) + '")' + (o ? ' מ-<b>' + esc(o.apt + ' ' + o.tenantName) + '</b>' : '') + ' אל <b>' + esc(r.apt + ' ' + r.tenantName) + '</b>?<br><span class="small muted">רק התשלום הזה עובר. כינויים לא משתנים.</span>',
+    () => { p.rid = r.id; p.ignored = false; refresh(); toast('✅ התשלום הועבר ל' + r.tenantName); setTimeout(renderResFind, 50); }, '↪ העבר');
+}
+async function rfPullNedarim() {
+  if (!ndReady()) return;
+  const b = $('rfNdBtn'); b.disabled = true; $('rfMsg').innerHTML = '<div class="alert alert-info small">🔄 מושך מחדש את כל התנועות מנדרים… (עשוי לקחת דקה)</div>';
+  const all = [];
+  try {
+    await syncNedarim({full: true, silent: true, collect: all});
+    let ph = 0; const byId = new Map(S.payments.map(p => [p.id, p]));
+    all.forEach(x => { const p = byId.get(x.id); if (p && x.phone && !p.phone) { p.phone = x.phone; ph++; } });
+    if (ph) save();
+    $('rfMsg').innerHTML = all.length ? '<div class="alert alert-ok small">✅ נבדקו ' + all.length + ' תנועות בנדרים' + (ph ? ' · נוספו מספרי טלפון ל-' + ph + ' תשלומים (לזיהוי טוב יותר)' : '') + '</div>' : '<div class="alert alert-bad small">❌ לא התקבלו תנועות מנדרים — בדוק את הגדרות נדרים</div>';
+  } catch (e) { $('rfMsg').innerHTML = '<div class="alert alert-bad small">❌ ' + esc(e.message) + '</div>'; }
+  b.disabled = false; renderResFind();
+}
 function openAssign(pid) {
   const p = S.payments.find(x => x.id === pid); if (!p) return;
   _assignPid = pid;
@@ -2534,7 +2636,7 @@ async function frSendAll() {
     for (const r of rec) {
       try {
         await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + R.html, text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
-        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
+        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'finance', channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
         lg.insertAdjacentHTML('beforeend', '<div class="st-ok small">✓ ' + esc(r.apt + ' ' + r.tenantName) + '</div>');
       } catch (e) { bad++; lg.insertAdjacentHTML('beforeend', '<div class="st-err small">✗ ' + esc(r.apt + ' ' + r.tenantName) + ': ' + esc(e.message) + '</div>'); if (/quota|limit/i.test(e.message)) break; }
       btn.textContent = 'שולח… ' + (ok + bad) + '/' + rec.length;
@@ -3593,7 +3695,7 @@ async function sendEmailTo(r) {
   const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: m.html, text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
   S.settings.lastEmailed[r.id] = new Date().toISOString();
   const c = calcOf(r);
-  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · חוב ' + cur(c.debt)});
+  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'statement', channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
   save();
   return d;
 }
@@ -4354,7 +4456,8 @@ function ndTxToPayment(tx) {
   const d = toDate(tx.TransactionTime || tx.Date); if (!d) return null;
   // הוראת קבע: שדה מספר הו"ק (KevaId וכד') או סוג עסקה שמציין הו"ק
   const keva = Object.keys(tx).some(k => /keva/i.test(k) && tx[k] != null && !/^(0|false|null)?$/i.test(String(tx[k]).trim())) || Object.values(tx).some(v => typeof v === 'string' && /הו"?ק|הוראת קבע/.test(v));
-  return normPayment(Object.assign({id: 'nd' + tx.TransactionId, name, amount, date: d, source: 'אשראי', note: String(tx.Comments || '').trim()}, keva ? {keva: true} : {}));
+  const ph = phoneKey(Object.keys(tx).filter(k => /phone|tel|mobile|pel/i.test(k)).map(k => tx[k]).join(' '));
+  return normPayment(Object.assign({id: 'nd' + tx.TransactionId, name, amount, date: d, source: 'אשראי', note: String(tx.Comments || '').trim()}, keva ? {keva: true} : {}, ph ? {phone: ph} : {}));
 }
 /* full = השלמה מלאה מההתחלה (תנועות שכבר קיימות לא נכנסות פעמיים) */
 async function syncNedarim(opts) {
