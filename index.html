@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612151118" data-app>
+<meta name="vaad-build" content="202612151123" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -1878,14 +1878,41 @@ function renderResident() {
   h += '<h3 class="sub">🔍 כינויים לזיהוי תשלומים</h3><div>' + r.aliases.map(a => '<span class="pill">' + esc(a) + '</span>').join('') + '</div>';
   const mails = comms.filter(x => x.channel === 'מייל'), talks = comms.filter(x => x.channel !== 'מייל');
   h += '<h3 class="sub">📧 מיילים שנשלחו לדייר (' + mails.length + ')</h3>';
-  h += mails.length ? '<div class="overflow-x"><table class="tbl"><thead><tr><th>תאריך</th><th>מה נשלח</th><th>פרטים</th></tr></thead><tbody>' +
-      mails.slice().sort((x, y) => y.date - x.date).map(m => { const k = mailKind(m); return '<tr><td style="white-space:nowrap">' + dmy(m.date) + (m.at ? ' <span class="muted small">' + esc(m.at) + '</span>' : '') + '</td><td style="white-space:nowrap">' + k.label + '</td><td class="small">' + esc(k.detail) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>'
+  if (mails.some(m => m.mid)) loadOpens();
+  h += mails.length ? '<div class="overflow-x"><table class="tbl"><thead><tr><th>תאריך</th><th>מה נשלח</th><th>פרטים</th><th>הדייר ראה? <a href="#" title="רענן" onclick="loadOpens(true);return false">🔄</a></th></tr></thead><tbody>' +
+      mails.slice().sort((x, y) => y.date - x.date).map(m => { const k = mailKind(m); return '<tr><td style="white-space:nowrap">' + dmy(m.date) + (m.at ? ' <span class="muted small">' + esc(m.at) + '</span>' : '') + '</td><td style="white-space:nowrap">' + k.label + '</td><td class="small">' + esc(k.detail) + '</td><td style="white-space:nowrap">' + openCell(m) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="hint small" style="margin-bottom:8px">"הדייר ראה" — אינדיקציה בלבד: יש תוכנות מייל שחוסמות תמונות (ואז מייל שנפתח יופיע "עדיין לא"), ויש שטוענות אותן לבד (ואז יופיע "נפתח" גם בלי קריאה).</div>'
     : '<div class="muted small" style="margin-bottom:8px">עדיין לא נשלחו מיילים לדייר הזה' + (r.email ? '' : ' (אין לו כתובת מייל)') + '.</div>';
   if (talks.length) h += '<h3 class="sub">💬 יומן תקשורת</h3>' + talks.map(commItem).join('');
   div.innerHTML = h;
 }
 /* סוג המייל שנשלח (לפי מה שנרשם ביומן) */
+/* ─── מעקב פתיחת מיילים: תמונה זעירה במייל; כשהדייר פותח — נרשם מתי (אינדיקציה בלבד) ─── */
+function openTrackUrl(mid) {
+  if (SAAS) return (typeof SBC !== 'undefined' && SBC.url && saasOrgId()) ? SBC.url.replace(/\/+$/, '') + '/functions/v1/vaad-open?o=' + saasOrgId() + '&m=' + mid : '';
+  return ownScriptReady() ? S.settings.emailUrl + '?open=' + mid : '';
+}
+function trackPixel(mid) { const u = openTrackUrl(mid); return u ? '<img src="' + esc(u) + '" width="1" height="1" alt="" style="border:0;width:1px;height:1px">' : ''; }
+let OPENS = {}, _opensAt = 0, _opensBusy = false;
+async function loadOpens(force) {
+  if (_opensBusy || (!force && Date.now() - _opensAt < 60000)) return;
+  const mids = S.comms.filter(c => c.mid).map(c => c.mid); if (!mids.length) return;
+  _opensBusy = true;
+  try {
+    let m = null;
+    if (SAAS) m = await saRpc('mail_opens', {p_org: saasOrgId()});
+    else if (ownScriptReady()) { const d = await postEmail({action: 'opens', mids: mids.slice(-1000)}); m = d.opens; }
+    if (m) { OPENS = m || {}; _opensAt = Date.now(); if (_tab === 'resident') renderResident(); }
+  } catch (e) { _opensAt = Date.now(); }
+  finally { _opensBusy = false; }
+}
+function openCell(m) {
+  if (!m.mid) return '<span class="muted small" title="נשלח לפני שהתווספה הבדיקה">לא נבדק</span>';
+  const o = OPENS[m.mid];
+  if (!o) return '<span class="muted small">— עדיין לא</span>';
+  const f = new Date(o[0] || o.first), n = o[2] || o.n || 1;
+  return '<span style="color:var(--green);font-weight:700">📖 נפתח</span> <span class="small">' + dmy(f) + ' ' + f.toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + (n > 1 ? ' · ' + n + ' פעמים' : '') + '</span>';
+}
 const nowHM = () => new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
 function mailKind(m) {
   const n = String(m.note || ''), k = m.kind || (/דוח כספי/.test(n) ? 'finance' : /פירוט/.test(n) ? 'statement' : '');
@@ -2635,8 +2662,9 @@ async function frSendAll() {
     const btn = $('frSendBtn'); btn.disabled = true; let ok = 0, bad = 0; const lg = $('frSendLog'); lg.innerHTML = '';
     for (const r of rec) {
       try {
-        await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + R.html, text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
-        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'finance', channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
+        const mid = r.id ? uid('m') : '';
+        await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + R.html + (mid ? trackPixel(mid) : ''), text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
+        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'finance', mid, channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
         lg.insertAdjacentHTML('beforeend', '<div class="st-ok small">✓ ' + esc(r.apt + ' ' + r.tenantName) + '</div>');
       } catch (e) { bad++; lg.insertAdjacentHTML('beforeend', '<div class="st-err small">✗ ' + esc(r.apt + ' ' + r.tenantName) + ': ' + esc(e.message) + '</div>'); if (/quota|limit/i.test(e.message)) break; }
       btn.textContent = 'שולח… ' + (ok + bad) + '/' + rec.length;
@@ -3692,10 +3720,11 @@ async function postEmail(payload, _retry) {
 async function sendEmailTo(r) {
   if (!r.token) { r.token = makeToken(); save(); } // קישור אישי לפירוט המלא
   const m = buildEmail(r);
-  const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: m.html, text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
+  const mid = uid('m');
+  const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: m.html + trackPixel(mid), text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
   S.settings.lastEmailed[r.id] = new Date().toISOString();
   const c = calcOf(r);
-  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'statement', channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
+  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'statement', mid, channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
   save();
   return d;
 }
@@ -3782,6 +3811,11 @@ function gasCode(secret) {
     "  try {",
     "    const d = JSON.parse(e.postData.contents);",
     "    if (d.secret !== SECRET) throw new Error('סיסמה שגויה');",
+    "    if (d.action === 'opens') { // אילו מיילים נפתחו (לפי התמונה הזעירה במייל)",
+    "      const P = PropertiesService.getScriptProperties(), m = {};",
+    "      (d.mids || []).slice(0, 1000).forEach(id => { const v = P.getProperty('op_' + id); if (v) m[id] = JSON.parse(v); });",
+    "      return ContentService.createTextOutput(JSON.stringify({ ok: true, opens: m })).setMimeType(ContentService.MimeType.JSON);",
+    "    }",
     "    if (d.action === 'nedarim') {",
     "      const q = Object.keys(d.params || {}).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(d.params[k])).join('&');",
     "      const r = UrlFetchApp.fetch('https://matara.pro/nedarimplus/Reports/Manage3.aspx?' + q, { muteHttpExceptions: true });",
@@ -3897,6 +3931,14 @@ function gasCode(secret) {
     "",
     "// האתר מבקש את הגרסה העדכנית בכל כניסה",
     "function doGet(e) {",
+    "  if (e && e.parameter && e.parameter.open) { // דייר פתח מייל — נרשם מתי",
+    "    const id = String(e.parameter.open);",
+    "    if (/^[a-z0-9]{4,40}$/i.test(id)) {",
+    "      const P = PropertiesService.getScriptProperties(), k = 'op_' + id, now = new Date().toISOString();",
+    "      const v = JSON.parse(P.getProperty(k) || 'null') || [now, now, 0]; v[1] = now; v[2]++; P.setProperty(k, JSON.stringify(v));",
+    "    }",
+    "    return ContentService.createTextOutput('');",
+    "  }",
     "  if (e && e.parameter && e.parameter.site) {",
     "    const id = PropertiesService.getScriptProperties().getProperty('siteId');",
     "    const html = id ? DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8') : '';",
