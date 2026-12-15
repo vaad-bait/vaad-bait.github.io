@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612141550" data-app>
+<meta name="vaad-build" content="202612150948" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -64,6 +64,8 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .tbl tr.click{cursor:pointer}
 .tbl td.num{text-align:left;font-weight:700;white-space:nowrap;direction:ltr}
 .tbl th.num{text-align:left}
+#emailSetupModal:not(.central) .em-central-only{display:none}
+#emailSetupModal.central .em-own,#emailSetupModal.central .modal-footer .em-own-btn{display:none}
 .help-guide details{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface)}
 .help-guide summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.95rem;list-style-position:inside}
 .help-guide details[open] summary{border-bottom:1px solid var(--border);background:var(--surface2)}
@@ -971,6 +973,19 @@ body.tenant #tenantView{display:block}
   <div class="modal wide">
     <div class="modal-header"><h2>✉️ הגדרת שליחת מייל ישירות מהמערכת</h2><button class="modal-close" onclick="closeModal('emailSetupModal')">✕</button></div>
     <div class="modal-body">
+      <div class="em-central-only">
+        <div class="alert alert-ok">✅ <b>אין צורך בהגדרה.</b> המיילים נשלחים דרך המייל המרכזי של המערכת. הדיירים יראו את שם הוועד כשולח.<br><span id="emcUsage" data-dyn></span></div>
+        <div class="form-grid">
+          <div class="form-row"><label>שם השולח (מה שהדיירים יראו)</label><input type="text" id="emcFromName" placeholder="ועד הבית"></div>
+          <div class="form-row"><label>כתובת לתשובות (לאן יגיעו תשובות הדיירים)</label><input type="email" id="emcReplyTo" class="ltr" placeholder="המייל של הוועד"></div>
+          <div class="form-row full"><label>מייל בדיקה — לאן לשלוח</label><div style="display:flex;gap:6px"><input type="email" id="emcTestTo" class="ltr" style="flex:1"><button class="btn btn-outline btn-sm" onclick="saasCentralTest()">📨 שלח בדיקה</button></div></div>
+        </div>
+        <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ מתקדם: לחבר סקריפט גוגל משלך</summary>
+          <div class="small muted" style="margin:6px 0">רק אם רוצים לשלוח מה-Gmail של הוועד, או צריכים דוח קבוע לחברי הוועד, תזכורות במייל, משיכה מנדרים דרך גוגל או קולות Google בהקראה.</div>
+          <button class="btn btn-outline btn-sm" onclick="$('emailSetupModal').classList.remove('central')">כן, אני רוצה סקריפט משלי</button>
+        </details>
+      </div>
+      <div class="em-own">
       <div class="alert alert-info">הסקריפט משמש לשליחת מיילים מחשבון ה-Gmail שלך (וגם כגיבוי למשיכה מנדרים, אם המשיכה הישירה תיחסם).<br>המיילים נשלחים מחשבון ה-Gmail שלך דרך סקריפט קטן של גוגל (Google Apps Script) — חינם, בלי שרת ובלי סיסמת Gmail במערכת. מגבלה של גוגל: עד כ-100 מיילים ביום לחשבון רגיל. ההגדרה חד-פעמית, כ-5 דקות.</div>
       <h3 class="sub" style="margin-top:0">שלב 1 — יצירת הסקריפט</h3>
       <ol class="steps">
@@ -1004,11 +1019,12 @@ body.tenant #tenantView{display:block}
         </ol>
         <div class="small muted">כדאי גם לשים את כתובת הוועד ב"כתובת לתשובות", כדי שתשובות הדיירים יגיעו אליה.</div>
       </details>
+      </div>
       <div id="emTestResult" style="margin-top:10px" data-dyn></div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="testEmailConnection()">🔌 בדוק חיבור</button>
-      <button class="btn btn-outline" onclick="sendTestEmail()">📨 שלח מייל בדיקה אליי</button>
+      <button class="btn btn-outline em-own-btn" onclick="testEmailConnection()">🔌 בדוק חיבור</button>
+      <button class="btn btn-outline em-own-btn" onclick="sendTestEmail()">📨 שלח מייל בדיקה אליי</button>
       <button class="btn btn-green" onclick="saveEmailSetup()">💾 שמור</button>
     </div>
   </div>
@@ -2720,7 +2736,7 @@ function renderTts() {
 }
 function ttsSaveOpts() { ttsSet({}); }
 /* ════════ קולות Google Cloud — דרך הסקריפט של גוגל שלך (המפתח נשמר רק שם) ════════ */
-function ttsSetEngine(e) { ttsSet({engine: e}); if (e === 'cloud' && emailReady() && !ttsOpts().cloudVoices.length) ttsLoadVoices(true); }
+function ttsSetEngine(e) { ttsSet({engine: e}); if (e === 'cloud' && ownScriptReady() && !ttsOpts().cloudVoices.length) ttsLoadVoices(true); }
 const ttsVoiceLabel = n => { const m = /^he-IL-(Chirp3-HD|Chirp-HD|Wavenet|Neural2|Standard|Studio)-(.+)$/.exec(n); if (!m) return n;
   const kind = {'Chirp3-HD': '✨ HD', 'Chirp-HD': '✨ HD', Wavenet: 'WaveNet', Neural2: 'Neural', Studio: 'Studio', Standard: 'רגיל'}[m[1]]; return m[2] + ' · ' + kind; };
 function ttsRenderEngine() {
@@ -2734,7 +2750,7 @@ function ttsRenderEngine() {
   $('ttsCloudVoice').innerHTML = vs.length ? vs.slice().sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name)).map(v => '<option value="' + esc(v.name) + '">' + esc(ttsVoiceLabel(v.name) + (g[v.gender] ? ' (' + g[v.gender] + ')' : '')) + '</option>').join('') : '<option value="">— אין קולות עדיין —</option>';
   if (o.cloudVoice && vs.some(v => v.name === o.cloudVoice)) $('ttsCloudVoice').value = o.cloudVoice;
   const st = S.settings.ttsCloudMsg;
-  $('ttsCloudStatus').innerHTML = !emailReady() ? '<span style="color:var(--red)">⚠️ קודם צריך את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל).</span>'
+  $('ttsCloudStatus').innerHTML = !ownScriptReady() ? '<span style="color:var(--red)">⚠️ קודם צריך את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל).</span>'
     : vs.length ? '✅ מחובר — ' + vs.length + ' קולות בעברית. קולות ✨ HD הם הכי טבעיים.' : 'עדיין לא מחובר — פתח את "הגדרה חד-פעמית" למטה.';
   if (st && st.err) $('ttsCloudStatus').innerHTML += '<br><span style="color:var(--red)">❌ ' + esc(st.msg) + '</span>';
   $('ttsCloudSetup').open = !vs.length;
@@ -2743,13 +2759,13 @@ function ttsCloudMsg(msg, err) { S.settings.ttsCloudMsg = {msg, err: !!err}; lsS
 const ttsGasHint = m => /לא מכיר|unknown|action/i.test(m) || !m ? 'הסקריפט של גוגל עוד לא מעודכן לקולות — צריך להדביק בו את הקוד החדש ולעשות פריסה (גרסה חדשה)' : m;
 async function ttsSaveKey() {
   const key = $('ttsKeyIn').value.trim(); if (!/^[\w-]{30,}$/.test(key)) { toast('המפתח לא נראה תקין — הוא מתחיל בדרך כלל ב-AIza', true); return; }
-  if (!emailReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים)', true); return; }
+  if (!ownScriptReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים)', true); return; }
   toast('☁️ בודק את המפתח…');
   try { const d = await postEmail({action: 'ttsKey', key}); if (!d.voices) throw new Error(ttsGasHint(d.error)); $('ttsKeyIn').value = ''; ttsSet({cloudVoices: d.voices}); ttsCloudMsg('', false); toast('✅ מחובר — ' + d.voices.length + ' קולות בעברית'); }
   catch (e) { ttsCloudMsg(ttsGasHint(e.message), true); toast('❌ ' + ttsGasHint(e.message), true); }
 }
 async function ttsLoadVoices(silent) {
-  if (!emailReady()) return;
+  if (!ownScriptReady()) return;
   try { const d = await postEmail({action: 'ttsVoices'}); if (!d.voices) throw new Error(ttsGasHint(d.error)); ttsSet({cloudVoices: d.voices}); ttsCloudMsg('', false); if (!silent) toast('✅ ' + d.voices.length + ' קולות'); }
   catch (e) { if (!/אין מפתח/.test(e.message)) ttsCloudMsg(ttsGasHint(e.message), true); else ttsRenderEngine(); if (!silent) toast('❌ ' + ttsGasHint(e.message), true); }
 }
@@ -3549,9 +3565,15 @@ function buildEmail(r) {
   t += '\n' + fillTpl(s.emailOutro, r);
   return {to: r.email, subject: fillTpl(s.emailSubject, r), html: h, text: t};
 }
-const emailReady = () => !!(S.settings.emailUrl && S.settings.emailSecret);
+const ownScriptReady = () => !!(S.settings.emailUrl && S.settings.emailSecret); // סקריפט גוגל של הוועד עצמו
+// אפשר לשלוח מיילים: סקריפט משלו, או (במערכת לכמה ועדים) המייל המרכזי
+const emailReady = () => ownScriptReady() || (SAAS && typeof saasCentralMail === 'function' && saasCentralMail());
 async function postEmail(payload, _retry) {
   let res;
+  if (SAAS && !ownScriptReady()) {
+    if (payload.action === 'send') return saasSendCentral(payload); // דרך המייל המרכזי של המערכת
+    throw new Error('הפעולה הזו דורשת סקריפט גוגל של הוועד (טאב מיילים ← ⚙️ הגדרת שליחת מייל ← סקריפט משלך)');
+  }
   const fe = (S.settings.emailFromEmail || '').trim(); // כתובת שולח חלופית (כינוי מאומת ב-Gmail)
   if (fe && ['send', 'saveReport'].includes(payload.action) && !payload.fromEmail) payload = Object.assign({fromEmail: fe}, payload);
   try { res = await fetch(S.settings.emailUrl, {method: 'POST', body: JSON.stringify(Object.assign({secret: S.settings.emailSecret}, payload)), redirect: 'follow'}); }
@@ -3605,7 +3627,9 @@ function emailList() {
 function renderEmailTab() {
   const s = S.settings;
   if (!_selInit) $('emailActiveOnly').checked = !!s.emailActiveOnly;
-  $('emailSetupState').innerHTML = emailReady()
+  $('emailSetupState').innerHTML = (SAAS && !ownScriptReady() && emailReady())
+    ? '<div class="alert alert-ok">✅ המיילים נשלחים דרך המייל המרכזי של המערכת · נשלחו היום ' + SA.mail.used + ' מתוך ' + SA.mail.limit + '. <a href="#" onclick="openEmailSetup();return false">הגדרות</a></div>'
+    : emailReady()
     ? '<div class="alert alert-ok">✅ השליחה הישירה מחוברת. המיילים יישלחו מחשבון ה-Gmail שהגדרת, עם הפירוט המלא לכל דייר. <a href="#" onclick="openEmailSetup();return false">הגדרות</a></div>'
     : '<div class="alert alert-warn">⚙️ כדי לשלוח מיילים ישירות מהמערכת צריך הגדרה חד-פעמית (כ-5 דקות). <button class="btn btn-primary btn-sm" onclick="openEmailSetup()">התחל הגדרה</button><br><span class="small">בינתיים אפשר לפתוח כל מייל ב-Gmail דרך כפתור 👁 (תצוגה מקדימה).</span></div>';
   const list = emailList();
@@ -3795,10 +3819,23 @@ function openEmailSetup() {
   const s = S.settings;
   if (!s.emailSecret) { s.emailSecret = makeToken() + makeToken(); lsSet('vaadSettings', JSON.stringify(s)); }
   $('emUrl').value = s.emailUrl; $('emSecret').value = s.emailSecret; $('emFromName').value = s.emailFromName; $('emReplyTo').value = s.emailReplyTo; $('emFromEmail').value = s.emailFromEmail || '';
-  $('emTestResult').innerHTML = ''; renderGasCode(); openModal('emailSetupModal');
+  $('emTestResult').innerHTML = ''; renderGasCode();
+  const central = SAAS && !ownScriptReady();
+  $('emailSetupModal').classList.toggle('central', central);
+  if (central) {
+    $('emcFromName').value = saFromName(); $('emcReplyTo').value = s.emailReplyTo || '';
+    $('emcTestTo').value = s.emailReplyTo || ((vrOpts().members || []).find(m => m.email) || {}).email || '';
+    $('emcUsage').innerHTML = saasCentralMail() ? 'נשלחו היום ' + SA.mail.used + ' מתוך ' + SA.mail.limit + ' (המכסה היומית של הוועד).' : '<b style="color:var(--red)">⚠️ המייל המרכזי עדיין לא הוגדר על ידי מנהל המערכת.</b>';
+  }
+  openModal('emailSetupModal');
 }
 function readEmailSetup() {
   const s = S.settings;
+  if ($('emailSetupModal').classList.contains('central')) {
+    s.emailFromName = $('emcFromName').value.trim() || s.orgName || 'ועד הבית'; s.emailReplyTo = $('emcReplyTo').value.trim();
+    if (s.emailReplyTo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.emailReplyTo)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">כתובת התשובות אינה תקינה</div>'; return false; }
+    return true;
+  }
   s.emailUrl = $('emUrl').value.trim(); s.emailSecret = $('emSecret').value.trim(); s.emailFromName = $('emFromName').value.trim() || 'ועד הבית'; s.emailReplyTo = $('emReplyTo').value.trim(); s.emailFromEmail = $('emFromEmail').value.trim();
   if (s.emailFromEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.emailFromEmail)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">כתובת השולח אינה תקינה</div>'; return false; }
   if (s.emailUrl && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(s.emailUrl)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec</div>'; return false; }
@@ -4053,13 +4090,13 @@ function vrFill() { const o = vrOpts(); _vrMembers = o.members.map(m => Object.a
 function vrStatusHtml() {
   const o = vrOpts(); let st = S.settings.vrMsg;
   if (st && st.err && /אין חיבור/.test(st.msg) && S.settings.cloudAt && S.settings.cloudAt > st.at) st = null; // החיבור עבד מאז — השגיאה הישנה כבר לא רלוונטית
-  if (!emailReady()) return '<span style="color:var(--red)">⚠️ קודם צריך להגדיר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל).</span>';
+  if (!ownScriptReady()) return '<span style="color:var(--red)">⚠️ קודם צריך להגדיר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל).</span>';
   return (o.on ? '✅ פעיל — נשלח ' + ({7: 'כל שבוע', 14: 'כל שבועיים', 30: 'כל חודש'}[o.every] || 'כל ' + o.every + ' ימים') + ' אל ' + esc(o.to || '—') : 'כבוי') + (st ? '<br>' + (st.err ? '<span style="color:var(--red)">❌ ' : '') + esc(st.msg) + ' (' + new Date(st.at).toLocaleString('he-IL') + ')' + (st.err ? '</span>' : '') : '');
 }
 function vrSetMsg(msg, err) { S.settings.vrMsg = {at: new Date().toISOString(), msg, err: !!err}; lsSet('vaadSettings', JSON.stringify(S.settings)); const el = $('vrStatus'); if (el) el.innerHTML = vrStatusHtml(); }
 /* שומר בסקריפט של גוגל את הדוח העדכני וההגדרות — הסקריפט שולח לפי הזמנים גם כשהאתר סגור */
 async function vrSync(silent) {
-  const o = vrOpts(); if (!emailReady() || !(o.to || o.remindTo || (S.tasks || []).some(t => !t.done && t.to && t.to.length))) return false;
+  const o = vrOpts(); if (!ownScriptReady() || !(o.to || o.remindTo || (S.tasks || []).some(t => !t.done && t.to && t.to.length))) return false;
   const m = buildVaadReport(o);
   const reminders = (S.tasks || []).filter(t => !t.done && t.due).map(t => ({id: t.id, due: t.due, title: taskLabel(t), to: (t.to && t.to.length ? t.to : (o.remindTo ? [o.remindTo] : [])).join(', ')}));
   try {
@@ -4076,7 +4113,7 @@ async function vrSave() {
   if (o.on && !o.to) { toast('סמן לפחות חבר ועד אחד לשליחה', true); return; }
   if (!o.remindTo && (S.tasks || []).some(t => !t.done)) toast('ℹ️ לא הוזן מייל לתזכורות — התזכורות על המשימות לא יישלחו', true);
   S.settings.vr = o; lsSet('vaadSettings', JSON.stringify(S.settings));
-  if (!emailReady()) { vrFill(); toast('נשמר — אבל צריך להגדיר את הסקריפט של גוגל כדי שזה יישלח', true); return; }
+  if (!ownScriptReady()) { vrFill(); toast('נשמר — אבל צריך להגדיר את הסקריפט של גוגל כדי שזה יישלח', true); return; }
   if (!o.to && !o.remindTo) { vrSetMsg('נשמר (אין עדיין נמענים או מייל לתזכורות)'); toast('✅ נשמר'); return; }
   if (await vrSync(false)) toast(o.on ? '✅ הדוח הקבוע הופעל' : '✅ נשמר');
 }
@@ -4100,7 +4137,7 @@ async function vrSendNow() {
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 function taskLabel(t) { const r = t.rid ? resById(t.rid) : null; return t.title + (r ? ' · ' + r.apt + ' ' + r.tenantName + (r.phone ? ' (' + r.phone + ')' : '') : '') + (t.note ? ' — ' + t.note : ''); }
 let _taskSyncT = null;
-function tasksChanged() { refresh(); clearTimeout(_taskSyncT); _taskSyncT = setTimeout(() => { if (emailReady()) vrSync(true); }, 4000); }
+function tasksChanged() { refresh(); clearTimeout(_taskSyncT); _taskSyncT = setTimeout(() => { if (ownScriptReady()) vrSync(true); }, 4000); }
 function openTaskModal(pre) {
   pre = pre || {}; const t = pre.id ? (S.tasks || []).find(x => x.id === pre.id) : null, v = t || pre;
   $('tkId').value = t ? t.id : ''; $('tkText').value = v.title || ''; $('tkDue').value = v.due || ymd(addDays(today(), 7)); $('tkNote').value = v.note || '';
@@ -4129,7 +4166,7 @@ function taskDelete(id) { askConfirm('מחיקת משימה', 'למחוק את �
 function renderTasks() {
   const el = $('tasksBox'); if (!el) return;
   const all = S.tasks || [], open = all.filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1), done = all.filter(t => t.done).sort((a, b) => (b.doneAt || '') < (a.doneAt || '') ? -1 : 1).slice(0, 10), td = ymd(today());
-  const nDue = open.filter(t => t.due <= td).length, ok = vrOpts().remindTo && emailReady();
+  const nDue = open.filter(t => t.due <= td).length, ok = vrOpts().remindTo && ownScriptReady();
   const item = t => { const late = !t.done && t.due < td, now = !t.done && t.due === td;
     return '<div class="list-item"' + (late || now ? ' style="border-right:4px solid var(--red)"' : '') + '><div><div class="t"' + (t.done ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(taskLabel(t)) + '</div><div class="s">' + (t.done ? 'בוצע ' + (t.doneAt ? dmy(toDate(t.doneAt)) : '') : (late ? '<b style="color:var(--red)">באיחור — ' : now ? '<b style="color:var(--red)">היום — ' : '⏰ ') + dmy(toDate(t.due)) + (late || now ? '</b>' : '')) + (!t.done && t.to && t.to.length ? ' · 📧 ' + esc(t.to.map(e => { const m = vrOpts().members.find(x => x.email === e); return e === vrOpts().remindTo ? 'אני' : m && m.name ? m.name : e; }).join(', ')) : '') + '</div></div>' +
       '<div style="display:flex;gap:4px">' + (t.done ? '<button class="btn btn-ghost btn-xs" onclick="taskDone(\'' + t.id + '\',false)">↺</button>' : '<button class="btn btn-green btn-xs" onclick="taskDone(\'' + t.id + '\')">✓ בוצע</button><button class="icon-btn" title="עריכה" onclick="openTaskModal({id:\'' + t.id + '\'})">✏️</button>') + '<button class="icon-btn" title="מחיקה" onclick="taskDelete(\'' + t.id + '\')">🗑</button></div></div>'; };
@@ -4146,13 +4183,13 @@ let _cloudTimer = null, _cloudBusy = false;
 function cloudStatus(m, err) { S.settings.cloudMsg = {at: new Date().toISOString(), msg: m, err: !!err}; lsSet('vaadSettings', JSON.stringify(S.settings)); const el = $('cloudStatus'); if (el) el.innerHTML = cloudStatusHtml(); }
 function cloudStatusHtml() {
   const s = S.settings, m = s.cloudMsg;
-  if (!emailReady()) return '<span style="color:var(--red)">⚠️ קודם צריך להגדיר את הסקריפט של גוגל (כפתור "הגדרת שליחת מייל" בטאב מיילים).</span>';
+  if (!ownScriptReady()) return '<span style="color:var(--red)">⚠️ קודם צריך להגדיר את הסקריפט של גוגל (כפתור "הגדרת שליחת מייל" בטאב מיילים).</span>';
   const noLoader = /^https?:/.test(location.protocol) && !window.__vaadLoader;
   return (noLoader ? '<div class="alert alert-warn small" style="margin-bottom:6px">⚠️ <b>ב-Netlify יושב עדיין קובץ האתר המלא, ולא קובץ הטעינה</b> — לכן גרסאות ועדכונים שמפורסמים דרך גוגל <b>לא יופיעו</b> בכתובת הזו. לחץ "📦 הורד קובץ טעינה ל-Netlify" והעלה את הקובץ ל-Netlify (פעם אחת).</div>' : '<div class="small" style="color:var(--green);margin-bottom:4px">✓ האתר נטען דרך קובץ הטעינה — העדכונים מגוגל מופיעים אוטומטית.</div>') +
     (s.cloudAt ? '✅ פורסם לאחרונה: <b>' + new Date(s.cloudAt).toLocaleString('he-IL') + '</b>' : 'עדיין לא פורסם.') + (m && m.err ? '<br><span style="color:var(--red)">❌ ' + esc(m.msg) + ' (' + new Date(m.at).toLocaleString('he-IL') + ')</span>' : '');
 }
 async function cloudPublish(silent, html) {
-  if (!emailReady()) { if (!silent) toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return false; }
+  if (!ownScriptReady()) { if (!silent) toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return false; }
   if (_cloudBusy) return false;
   html = html || buildPublicHTML(); if (!html) return false;
   _cloudBusy = true; if (!silent) toast('☁️ מפרסם…');
@@ -4168,7 +4205,7 @@ async function cloudPublish(silent, html) {
   } finally { _cloudBusy = false; }
 }
 function cloudSchedule() { // פרסום אוטומטי דקה אחרי השינוי האחרון
-  if (IS_TENANT || !S.settings.cloudAuto || !emailReady()) return;
+  if (IS_TENANT || !S.settings.cloudAuto || !ownScriptReady()) return;
   clearTimeout(_cloudTimer); _cloudTimer = setTimeout(() => cloudPublish(true), 60000);
 }
 function setCloudAuto(on) { S.settings.cloudAuto = !!on; lsSet('vaadSettings', JSON.stringify(S.settings)); if (on) cloudSchedule(); toast(on ? '✅ כל שינוי יפורסם אוטומטית תוך דקה' : 'הפרסום האוטומטי כובה'); }
@@ -4176,7 +4213,7 @@ function setCloudAuto(on) { S.settings.cloudAuto = !!on; lsSet('vaadSettings', J
 function uploadNewVersion(file) {
   if (saasAdminOnly()) return;
   if (!file) return;
-  if (!emailReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
+  if (!ownScriptReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
   const fr = new FileReader();
   fr.onload = () => {
     const doc = new DOMParser().parseFromString(String(fr.result || ''), 'text/html');
@@ -4193,7 +4230,7 @@ function uploadNewVersion(file) {
 /* קובץ הטעינה ל-Netlify — מעלים אותו פעם אחת בלבד */
 function downloadLoader() {
   if (saasAdminOnly()) return;
-  if (!emailReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
+  if (!ownScriptReady()) { toast('קודם הגדר את הסקריפט של גוגל (טאב מיילים ← הגדרת שליחת מייל)', true); return; }
   const fb = buildPublicHTML(); if (!fb) return;
   const url = S.settings.emailUrl, org = esc(S.settings.orgName || 'ועד הבית');
   const html = '<!DOCTYPE html>\n<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + org + '</title>' +
@@ -4291,7 +4328,7 @@ async function ndCall(params) {
   catch (e) { directErr = e; }
   if (text != null) return parse(text); // התקבלה תשובה — שגיאה בתוכן מוצגת כמו שהיא
   // 2. גיבוי: דרך הסקריפט של גוגל, אם מוגדר
-  if (emailReady()) {
+  if (ownScriptReady()) {
     const d = await postEmail({action: 'nedarim', params: q});
     if (d.body == null) throw new Error('המשיכה הישירה נכשלה, והסקריפט של גוגל לא כולל עדיין משיכה מנדרים (צריך להדביק בו את הקוד המעודכן ולעשות "פריסה חדשה")');
     return parse(d.body);
@@ -4466,7 +4503,7 @@ function startTenant() {
    ════════════════════════════════════════════════════════════════ */
 const SBC = window.VAAD_SB || {};
 const SA_DOMAIN = SBC.domain || 'vaad.user';
-const SA = {lastSnap: '', sess: null, me: null, admin: false, orgs: [], org: null, version: 0, dirty: false, saving: false, again: false,
+const SA = {mail: null, lastSnap: '', sess: null, me: null, admin: false, orgs: [], org: null, version: 0, dirty: false, saving: false, again: false,
   timer: null, retry: null, tpTimer: null, tpHash: null, tpBusy: false, readOnly: false, adminView: null};
 const saasOrgId = () => SA.org ? SA.org.id : '';
 const saEmail = u => { u = String(u || '').trim().toLowerCase(); return u.includes('@') ? u : u + '@' + SA_DOMAIN; };
@@ -4502,6 +4539,30 @@ async function saFetch(path, opt, anon) {
 }
 const saRpc = (fn, args, anon) => saFetch('/rest/v1/rpc/' + fn, {method: 'POST', body: JSON.stringify(args || {})}, anon);
 const saFn = body => saFetch('/functions/v1/vaad-admin', {method: 'POST', body: JSON.stringify(body)});
+const saMailFn = body => saFetch('/functions/v1/vaad-mail', {method: 'POST', body: JSON.stringify(body)});
+
+/* ─── מייל מרכזי: כל הוועדים שולחים מאותו חשבון Gmail (דרך השרת, הסיסמה לא מגיעה לדפדפן) ─── */
+const saasCentralMail = () => !!(SA.mail && SA.mail.central);
+async function saMailStatus() { try { SA.mail = await saRpc('mail_status', {p_org: SA.org.id}); } catch (e) { SA.mail = null; } }
+// שם השולח: אם לא נקבע שם מיוחד — שם הוועד (כדי שהדיירים יזהו מי שולח, כי הכתובת משותפת)
+function saFromName(n) { n = String(n || S.settings.emailFromName || '').trim(); return (!n || n === 'ועד הבית') ? (S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית') : n; }
+async function saasSendCentral(p) {
+  if (!SA.org) throw new Error('לא נבחר ועד');
+  const d = await saMailFn({orgId: SA.org.id, to: p.to, subject: p.subject, html: p.html, text: p.text,
+    fromName: saFromName(p.fromName), replyTo: p.replyTo || S.settings.emailReplyTo || ''});
+  if (SA.mail) { SA.mail.used = d.used; SA.mail.limit = d.limit; }
+  return d;
+}
+async function saasCentralTest() {
+  if (!readEmailSetup()) return;
+  const to = $('emcTestTo').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">כתוב כתובת מייל תקינה לבדיקה</div>'; return; }
+  save(); $('emTestResult').innerHTML = '<div class="alert alert-info">שולח…</div>';
+  try {
+    await saasSendCentral({to, subject: '[בדיקה] ' + (S.settings.orgName || 'ועד הבית'), html: '<div dir="rtl" style="font-family:Arial">✅ זהו מייל בדיקה ממערכת ניהול ועד הבית.<br>כך ייראה השולח אצל הדיירים.</div>', text: 'מייל בדיקה'});
+    $('emTestResult').innerHTML = '<div class="alert alert-ok">✅ נשלח מייל בדיקה אל ' + esc(to) + (SA.mail ? ' (נשלחו היום ' + SA.mail.used + ' מתוך ' + SA.mail.limit + ')' : '') + '</div>';
+  } catch (e) { $('emTestResult').innerHTML = '<div class="alert alert-bad">❌ ' + esc(e.message) + '</div>'; }
+}
 
 /* ─── חיבור (session) ─── */
 function saSetSess(d) {
@@ -4608,6 +4669,7 @@ async function saOpenOrg(id) {
   $('saasSwitchBtn').classList.toggle('sa-off', !(SA.orgs.length > 1 || SA.admin));
   document.title = (d.name || 'ועד בית') + ' — ניהול ועד בית';
   SA.lastSnap = '';
+  await saMailStatus();
   startAdmin(); // הטעינה עצמה כותבת הגדרות (ברירות מחדל) — זה לא שינוי של המשתמש
   SA.lastSnap = JSON.stringify(KV); SA.dirty = false; clearTimeout(SA.timer);
   $('savedBadge').textContent = SA.readOnly ? '🔒 קריאה בלבד' : '☁️ מחובר';
@@ -4767,7 +4829,7 @@ function saAdminRender() {
   const btn = (t, f, cls) => '<button class="btn ' + (cls || 'btn-ghost') + ' btn-xs" onclick="' + f + '">' + t + '</button>';
   $('saAdm').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
     '<div><h2 style="margin:0;color:#2c5f8a">🛠 ניהול מערכת — ועדי בתים</h2><div class="small muted">' + tot + ' ועדים · ' + act + ' פעילים' + (soon ? ' · <b style="color:#b9650f">' + soon + ' מסתיימים בשבועיים הקרובים</b>' : '') + '</div></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
     '<div id="saDlg"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
@@ -4776,7 +4838,7 @@ function saAdminRender() {
           '<div>' + btn('➕ משתמש', "saAddUser('" + o.id + "')") + '</div></td>' +
         '<td>' + pd(o) + '<div style="margin-top:3px;white-space:nowrap">' + btn('+חודש', "saExtend('" + o.id + "',1)") + btn('+שנה', "saExtend('" + o.id + "',12)") + btn('📅', "saEditOrg('" + o.id + "')") + '</div></td>' +
         '<td>' + st(o) + '<div style="margin-top:3px">' + btn(o.active ? '⛔ חסום' : '✅ שחרר', "saToggleActive('" + o.id + "')") + '</div></td>' +
-        '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div></td>' +
+        '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 60 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
         '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="empty-state">עדיין אין ועדים. לחץ "➕ ועד חדש".</div>');
 }
@@ -4864,6 +4926,38 @@ async function saBackups(id) {
     if (!confirm('לשחזר את הגיבוי? הנתונים הנוכחיים של "' + o.name + '" יוחלפו.')) throw new Error('בוטל');
     await saRpc('admin_restore_backup', {p_backup: +r.value}); toast('✅ שוחזר');
   });
+}
+function saMailLimit(id) {
+  const o = saOrgById(id); if (!o) return;
+  saDlg('📧 מכסת מיילים יומית — ' + esc(o.name), '<div class="form-grid">' + saFld('sdLimit', 'כמה מיילים ביום מותר לוועד הזה לשלוח דרך המייל המרכזי', o.mail_limit == null ? 60 : o.mail_limit, 'number', 'min="0" max="2000"') + '</div>' +
+    '<div class="small muted">בחשבון Gmail רגיל יש כ-100 נמענים ביום לכל הוועדים יחד. ועד שצריך יותר — עדיף שיחבר סקריפט משלו.</div>', '💾 שמור', () =>
+    saRpc('admin_set_mail_limit', {p_org: id, p_limit: +$('sdLimit').value || 0}));
+}
+async function saMailSetup() {
+  let c; try { c = await saRpc('admin_mail_config'); } catch (e) { toast('❌ ' + e.message, true); return; }
+  if (!c.secret) { c.secret = makeToken() + makeToken() + makeToken(); try { await saRpc('admin_set_mail_config', {p_url: c.url || '', p_secret: c.secret}); } catch (e) { toast('❌ ' + e.message, true); return; } }
+  const code = gasCode(c.secret);
+  saDlg('📧 המייל המרכזי של המערכת', (c.url ? '<div class="alert alert-ok small">✅ מוגדר · נשלחו היום ' + c.today + ' מיילים מכל הוועדים יחד</div>' : '<div class="alert alert-warn small">עדיין לא מוגדר</div>') +
+    '<ol class="small" style="line-height:1.9;padding-inline-start:20px">' +
+    '<li>היכנס בדפדפן לחשבון ה-Gmail <b>החדש</b> של המערכת, ופתח את <b>script.google.com</b> ← <b>פרויקט חדש</b>.</li>' +
+    '<li>מחק את מה שכתוב שם והדבק את הקוד (כפתור "📋 העתק קוד"). הסיסמה כבר בתוך הקוד.</li>' +
+    '<li>💾 שמירה ← בוחרים למעלה את הפונקציה <b>authorize</b> ← <b>הפעלה</b> ← מאשרים הרשאות.</li>' +
+    '<li><b>פריסה ← פריסה חדשה</b> ← סוג: <b>אפליקציית אינטרנט</b> · הפעלה בתור: <b>אני</b> · גישה: <b>כל אחד</b> ← פריסה.</li>' +
+    '<li>מעתיקים את הכתובת שמסתיימת ב-<code>/exec</code>, מדביקים למטה ולוחצים 💾 שמור.</li></ol>' +
+    '<button class="btn btn-outline btn-sm" id="saMailCopy">📋 העתק קוד</button>' +
+    '<div class="form-grid" style="margin-top:8px">' + saFld('sdMailUrl', 'כתובת הסקריפט (Web app URL)', c.url, 'url', 'dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"') + '</div>' +
+    '<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" id="saMailTest">🔌 בדוק חיבור</button> <span id="saMailTestRes" class="small"></span></div>', '💾 שמור', async () => {
+    const u = $('sdMailUrl').value.trim();
+    if (u && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) throw new Error('הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec');
+    await saRpc('admin_set_mail_config', {p_url: u, p_secret: ''}); toast('✅ המייל המרכזי נשמר');
+  });
+  $('saMailCopy').onclick = () => copyText(code);
+  $('saMailTest').onclick = async () => {
+    const r = $('saMailTestRes'); r.textContent = 'בודק…';
+    try { const u = $('sdMailUrl').value.trim(); if (u !== c.url) { await saRpc('admin_set_mail_config', {p_url: u, p_secret: ''}); c.url = u; }
+      const d = await saMailFn({action: 'test'}); r.innerHTML = '<span style="color:#2d7a4f">✅ מחובר לחשבון <b>' + esc(d.account || '') + '</b> · נותרו היום ' + d.quota + ' נמענים</span>'; }
+    catch (e) { r.innerHTML = '<span style="color:#c0392b">❌ ' + esc(e.message) + '</span>'; }
+  };
 }
 function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadSafe(); else saOpenOrg(id); }
 
