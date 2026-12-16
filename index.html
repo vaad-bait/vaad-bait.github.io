@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612161420" data-app>
+<meta name="vaad-build" content="202612161426" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -198,6 +198,8 @@ ol.steps{margin:6px 22px 10px 0;font-size:.86rem;line-height:1.9}
 .lock-btn{width:100%;margin-top:14px;background:#2c5f8a;color:#fff;border:none;padding:12px;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit}
 .lock-err{color:#c0392b;font-size:.88rem;margin-top:10px;min-height:20px;font-weight:600}
 body.locked #app{display:none}
+.hgo-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.hgo{display:inline-block;background:var(--primary-light,#e8f0f7);color:var(--primary,#2c5f8a);border-radius:14px;padding:3px 11px;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer}.hgo:hover{filter:brightness(.95);text-decoration:underline}
+.hgo-flash{outline:3px solid #f0a020!important;outline-offset:3px;border-radius:6px;transition:outline-color .4s}
 .saasonly{display:none!important}body.saas .nosaas{display:none!important}
 body.saas span.saasonly,body.saas button.saasonly,body.saas label.saasonly{display:inline-flex!important}body.saas div.saasonly,body.saas details.saasonly{display:block!important}
 body.saas #adminLock{display:none!important}
@@ -465,43 +467,43 @@ body.tenant #tenantView{display:block}
           <li><b>הכנסת הדיירים:</b> לשונית <b>📋 סיכום דיירים</b> ← <b>➕ דייר חדש</b>. ממלאים מספר דירה, שם, טלפון, מייל ומאיזה חודש הוא גר בבניין, ולוחצים 💾 שמור. חוזרים על זה לכל דירה.<br><span class="muted">אם יש לך קובץ אקסל עם הדיירים: ⚙️ ייבוא והגדרות ← 📂 ייבוא קבצים.</span></li>
           <li><b>פרטי התשלום לדיירים:</b> ⚙️ ייבוא והגדרות ← <b>📄 מלל בפירוט</b> ← ✏️ עריכת המלל. כותבים איש קשר, פרטי בנק וקישור לתשלום באשראי.</li>
           <li><b>שליחת מיילים (רשות):</b> לשונית <b>✉️ שליחת מיילים</b> ← <b>⚙️ הגדרת שליחת מייל</b>. ההוראות כתובות בחלון שנפתח.</li>
-        </ol></details>
+        </ol><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','חישוב דמי ועד')">➡️ חישוב דמי ועד</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','דייר חדש',1)">➡️ ➕ דייר חדש</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','מלל בפירוט')">➡️ מלל בפירוט</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','הגדרת שליחת מייל',1)">➡️ הגדרת שליחת מייל</a></div></details>
 
         <details><summary>💰 רישום תשלום</summary><ol>
           <li>בראש לשונית <b>📋 סיכום דיירים</b> לוחצים <b>💰 רישום תשלום</b>.</li>
           <li>בוחרים דייר, סכום, תאריך ואמצעי תשלום (מזומן / העברה / אשראי…).</li>
           <li>לוחצים <b>💾 שמור</b>. התשלום מתחלק אוטומטית לחודשים: קודם לחודש של התשלום, ואחר כך לחודשים הפתוחים הישנים.</li>
-        </ol><div class="muted">תשלומים מנדרים פלוס נמשכים אוטומטית, אם החיבור מוגדר (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס). תשלום שהמערכת לא זיהתה למי הוא שייך מופיע בלשונית 💰 תשלומים, עם נקודה אדומה. לוחצים עליו ← <b>✓ שייך</b>.</div></details>
+        </ol><div class="muted">תשלומים מנדרים פלוס נמשכים אוטומטית, אם החיבור מוגדר (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס). תשלום שהמערכת לא זיהתה למי הוא שייך מופיע בלשונית 💰 תשלומים, עם נקודה אדומה. לוחצים עליו ← <b>✓ שייך</b>.</div><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','רישום תשלום',1)">➡️ 💰 רישום תשלום</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('payments','')">➡️ לשונית תשלומים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','נדרים פלוס')">➡️ חיבור נדרים פלוס</a></div></details>
 
         <details><summary>📋 לראות מי שילם ומי חייב</summary><ul>
           <li><b>📋 סיכום דיירים</b>: כל הדירות, עם יתרה לכל דייר. המספר הגדול למעלה הוא החוב מהשנה האחרונה שאין עליו הסדר.</li>
           <li><b>🔴 חובות</b>: רק החייבים, מהחוב הגדול לקטן.</li>
           <li><b>👤 כרטיס דייר</b>: בוחרים דייר ורואים לוח חודשים (✓ שולם / ✗ לא שולם), את כל התשלומים, ורישום שיחות איתו.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','')">➡️ סיכום דיירים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('debts','')">➡️ חובות</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('resident','')">➡️ כרטיס דייר</a></div></details>
 
         <details><summary>🤝 הסדר תשלומים / 🎖 פטור / שינוי סכום</summary><ul>
           <li><b>הסדר:</b> בכרטיס הדייר ← ✏️ עריכה ← מסמנים <b>"הדייר בהסדר תשלומים"</b> וכותבים את פרטי ההסדר. החוב שלו לא יודגש באדום.<br><span class="muted">כשהמערכת מזהה תשלומים גבוהים מהרגיל, היא שואלת אם זה הסדר. עונים 🤝 כן או לא.</span></li>
           <li><b>פטור</b> (למשל לחבר ועד): עריכת הדייר ← <b>🎖 פטור מתשלום</b>.</li>
           <li><b>שינוי דמי ועד</b> לחלק מהדיירים או מתאריך מסוים: ⚙️ ← 📈 שינויי דמי ועד ← <b>➕ שינוי דמי ועד לכמה דיירים</b>.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('resident','')">➡️ כרטיס דייר</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','שינוי דמי ועד לכמה דיירים',1)">➡️ שינויי דמי ועד</a></div></details>
 
         <details><summary>✉️ שליחת פירוט לדיירים במייל</summary><ol>
           <li>לשונית <b>✉️ שליחת מיילים</b>.</li>
           <li>בתיבה <b>"למי לשלוח"</b> בוחרים קבוצה, למשל "רק חייבים בלי הסדר". אפשר גם לסמן <b>"רק דיירים פעילים"</b>.</li>
           <li>מורידים סימון ממי שלא צריך לקבל, ולוחצים <b>✉️ שלח למסומנים</b>.</li>
-        </ol><div class="muted">כל דייר מקבל פירוט קצר: מה שילם ב-12 החודשים האחרונים, את היתרה, וקישור לתשלום באשראי.<br>לשינוי הנוסח: ✏️ נוסח המייל.</div></details>
+        </ol><div class="muted">כל דייר מקבל פירוט קצר: מה שילם ב-12 החודשים האחרונים, את היתרה, וקישור לתשלום באשראי.<br>לשינוי הנוסח: ✏️ נוסח המייל.</div><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('email','')">➡️ שליחת מיילים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('email','נוסח המייל',1)">➡️ נוסח המייל</a></div></details>
 
         <details><summary>🖨️ פירוט PDF / הודעה בוואטסאפ</summary><ul>
           <li><b>לכל הדיירים:</b> 📋 סיכום דיירים ← <b>🖨️ פירוט PDF לכולם</b>. בוחרים קצר או מלא, ואפשר לסמן "רק חייבים בלי הסדר" או "רק דיירים פעילים".</li>
           <li><b>לדייר אחד:</b> 👤 כרטיס דייר ← <b>🖨️ פירוט PDF</b>.</li>
           <li><b>הודעות לוואטסאפ:</b> 🔴 חובות ← <b>📋 הודעות לכל החייבים</b> ← מעתיקים ושולחים.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','פירוט PDF לכולם',1)">➡️ פירוט PDF לכולם</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('debts','הודעות לכל החייבים',1)">➡️ הודעות לחייבים</a></div></details>
 
         <details><summary>🔗 קישור אישי לדייר</summary><ol>
           <li>⚙️ ייבוא והגדרות ← 🔗 חיבורים ← <b>🔗 צור קישור אישי לכל דייר</b>.</li>
           <li>בכרטיס הדייר מופיע הקישור שלו, להעתקה ולשליחה.</li>
           <li>הדייר רואה רק את המצב שלו, בלי שם משתמש וסיסמה. הקישור נשלח גם בתוך המייל.</li>
-        </ol></details>
+        </ol><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','צור קישור אישי')">➡️ צור קישור אישי</a></div></details>
 
         <details><summary>💸 הוצאות, קופה ודוח כספי</summary><ul>
           <li><b>הוצאה חד-פעמית:</b> 💸 קופה והוצאות ← <b>➕ הוצאה חד-פעמית</b>.</li>
@@ -509,13 +511,13 @@ body.tenant #tenantView{display:block}
           <li><b>דפי בנק:</b> ⚙️ ← 📂 ייבוא קבצים ← קובץ בנק. תנועה שהמערכת לא מזהה מופיעה לסיווג ידני.</li>
           <li><b>דוח כספי לדיירים:</b> <b>📄 דוח כספי לדיירים</b>. מסמנים מה להכניס לדוח, ובוחרים: 🖨️ הדפסה, ✉️ מייל, או 📋 העתקה לוואטסאפ.</li>
           <li><b>צפי לשנה הבאה:</b> בתחתית הלשונית. אפשר לשנות כל סכום.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('cash','הוצאה חד-פעמית',1)">➡️ הוצאה חד-פעמית</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('cash','הוצאה קבועה חדשה',1)">➡️ הוצאה קבועה</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('cash','דוח כספי לדיירים',1)">➡️ דוח כספי</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','ייבוא קבצים')">➡️ ייבוא דף בנק</a></div></details>
 
         <details><summary>⏰ משימות ותזכורות</summary><ol>
           <li>בראש <b>📋 סיכום דיירים</b> ← <b>➕ משימה חדשה</b>. כותבים מה לעשות ועד מתי, ובוחרים לאילו חברי ועד לשלוח תזכורת.</li>
           <li>כל בוקר נשלחת תזכורת במייל, עד שמסמנים ✓ בוצע.</li>
           <li><b>דוח קבוע לחברי הוועד</b> (חייבים, כרטיסים חסומים): ⚙️ ← <b>📬 דוח קבוע לחברי הוועד</b>.</li>
-        </ol></details>
+        </ol><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','משימה חדשה',1)">➡️ ➕ משימה חדשה</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','דוח קבוע לחברי הוועד')">➡️ דוח קבוע לוועד</a></div></details>
 
         <details class="saasonly"><summary>📞 מערכת טלפונית — לדיירים ולוועד</summary>
           <p><b>הגדרה ראשונה</b> (⚙️ הגדרות ← 📞 מערכת טלפונית):</p><ol>
@@ -542,21 +544,21 @@ body.tenant #tenantView{display:block}
           <p><b>מה דורש אישור שלך</b> (מופיע בראש ״📋 סיכום דיירים״): בקשות דיירים לעדכון טלפון / מייל / שם, ורישום דייר חדש שהקים הוראת קבע בטלפון — ״✓ אשר ועדכן״ או ״➕ הוסף כדייר״. אפשר לבחור בהגדרות שעדכוני פרטים ייכנסו אוטומטית.</p>
           <p><b>בקישור האישי</b> של הדייר (שנשלח במייל) יש בתחתית ״✏️ עדכון הפרטים שלי״ — לעדכון שם, טלפון, טלפון נוסף ומייל.</p>
           <p class="muted">הערות: תשלום והוראת קבע באשראי דורשים מודול סליקה פעיל בימות ומוסד בנדרים שמורשה להוראות קבע. SMS דורש יחידות SMS בימות.</p>
-        </details>
+        <div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','מערכת טלפונית',1)">➡️ הגדרות המערכת הטלפונית</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','בקשות של דיירים')">➡️ בקשות לאישור</a></div></details>
         <details><summary>💾 גיבוי, סיסמה ויציאה</summary><ul>
           <li>הנתונים <b>נשמרים לבד</b> בכל שינוי. אין כפתור שמירה כללי.</li>
           <li>גיבוי למחשב: ⚙️ ← 💾 גיבוי ושמירה ← <b>💾 הורד גיבוי (JSON)</b>.</li>
           <li>שינוי סיסמה: ⚙️ ← 🔐 אבטחה ← <b>🔑 שינוי סיסמה</b>.</li>
           <li>יציאה: <b>🔒 יציאה</b> למעלה. חשוב לצאת במחשב ציבורי.</li>
           <li>שכחת סיסמה? פנה למנהל המערכת.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','גיבוי ושמירה')">➡️ גיבוי</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','שינוי סיסמ',1)">➡️ שינוי סיסמה</a></div></details>
 
         <details><summary>❗ בעיות נפוצות</summary><ul>
           <li><b>"⚠️ הנתונים שונו ממכשיר אחר"</b>: מישהו אחר שמר בזמן שעבדת. לוחצים 🔄 טען מחדש ומבצעים שוב את השינוי האחרון.</li>
           <li><b>"🔒 קריאה בלבד" / "המנוי הסתיים"</b>: פנה למנהל המערכת לחידוש. הנתונים לא נמחקים.</li>
           <li><b>יתרה שנראית לא נכונה:</b> 📋 סיכום דיירים ← <b>🔍 בדיקת נתונים</b> מראה מה לא תקין, למשל תשלום כפול או תשלום שלא שויך.</li>
           <li><b>מייל לא נשלח:</b> ✉️ ← ⚙️ הגדרת שליחת מייל ← <b>🔌 בדוק חיבור</b>.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','בדיקת נתונים',1)">➡️ בדיקת נתונים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','הגדרת שליחת מייל',1)">➡️ בדיקת חיבור מייל</a></div></details>
 
         <details class="sa-admin-only"><summary>🛠 למנהל המערכת בלבד</summary><ul>
           <li><b>ועד חדש:</b> 🛠 ניהול מערכת ← <b>➕ ועד חדש</b> ← שם, תוקף, שם משתמש (באנגלית) וסיסמה. מוסרים לוועד את הכתובת, שם המשתמש והסיסמה.</li>
@@ -565,7 +567,7 @@ body.tenant #tenantView{display:block}
           <li><b>שכחו סיסמה:</b> 🔑 ליד שם המשתמש ← סיסמה חדשה ← מוסרים לוועד.</li>
           <li><b>עזרה לוועד:</b> <b>⬅ כניסה</b> פותח את הנתונים שלו. כל שינוי שתעשה נשמר אצלו. חוזרים עם 🛠 ניהול מערכת.</li>
           <li><b>טעות שנמחקה:</b> 🗂 גיבויים ← בוחרים תאריך ← ♻️ שחזר.</li>
-        </ul></details>
+        </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="saShowAdmin()">➡️ מסך ניהול המערכת</a></div></details>
       </div>
     </div>
 
@@ -5463,6 +5465,25 @@ function saasInit() {
   let auth = false; try { auth = sessionStorage.getItem('adminAuth') === '1'; } catch (e) {}
   if (auth) startAdmin(); else setTimeout(() => $('lockInput') && $('lockInput').focus(), 50);
 })();
+
+/* ─── מדריך: מעבר ישיר למקום ההגדרה ─── */
+function helpGo(tab, text, click) {
+  switchTab(tab);
+  setTimeout(() => {
+    const root = $('tab-' + tab) || document;
+    let el = null;
+    if (text) {
+      const cands = [...root.querySelectorAll('button, a.btn, label.btn, summary, h2, h3, h4, b, .set-card .t, .alert b')].filter(x => !x.closest('.help-guide'));
+      el = cands.find(x => x.textContent.includes(text) && x.tagName === 'BUTTON') || cands.find(x => x.textContent.includes(text));
+    }
+    if (!el) { window.scrollTo({top: 0, behavior: 'smooth'}); if (text) toast('הלשונית נפתחה'); return; }
+    let d = el.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
+    const box = el.closest('.set-card') || el;
+    box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    box.classList.add('hgo-flash'); setTimeout(() => box.classList.remove('hgo-flash'), 2200);
+    if (click && el.tagName === 'BUTTON') setTimeout(() => el.click(), 450);
+  }, 120);
+}
 
 </script>
 </body>
