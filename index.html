@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612161032" data-app>
+<meta name="vaad-build" content="202612161041" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -4925,6 +4925,26 @@ async function saTenantSync() {
   } catch (e) { /* ינסה שוב בשמירה הבאה */ }
   finally { SA.tpBusy = false; }
 }
+function saTenantForm() {
+  return '<div style="background:#f7f5f0;padding:0 14px 20px"><div style="max-width:680px;margin:auto;background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.06)" dir="rtl">' +
+    '<details id="tuBox"><summary style="cursor:pointer;font-weight:700;color:#2c5f8a">✏️ עדכון הפרטים שלי (טלפון, מייל, שם)</summary>' +
+    '<p style="color:#666;font-size:.86rem;margin:8px 0">ממלאים רק מה שצריך לשנות. העדכון נשלח לוועד הבית.</p>' +
+    [['tuName', 'שם מלא (כפי שצריך להופיע)', 'text'], ['tuPhone', 'טלפון ראשי', 'tel'], ['tuPhone2', 'טלפון נוסף', 'tel'], ['tuEmail', 'מייל', 'email']].map(f => '<label style="display:block;font-size:.85rem;font-weight:700;margin-top:8px">' + f[1] + '</label><input id="' + f[0] + '" type="' + f[2] + '" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:1rem"' + (f[2] !== 'text' ? ' dir="ltr"' : '') + '>').join('') +
+    '<label style="display:block;font-size:.85rem;font-weight:700;margin-top:8px">הערה לוועד (רשות)</label><textarea id="tuNote" rows="2" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:1rem"></textarea>' +
+    '<button onclick="saTenantSend()" style="margin-top:10px;background:#2c5f8a;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:1rem;cursor:pointer">📨 שלח עדכון</button><div id="tuMsg" style="margin-top:8px;font-weight:600"></div></details></div></div>';
+}
+async function saTenantSend() {
+  const g = id => ($(id).value || '').trim(), m = $('tuMsg'), p = new URLSearchParams(location.search);
+  const data = {name: g('tuName'), phone: g('tuPhone'), phone2: g('tuPhone2'), email: g('tuEmail'), note: g('tuNote')};
+  if (!Object.values(data).some(Boolean)) { m.style.color = '#c0392b'; m.textContent = 'לא מילאת שום פרט'; return; }
+  for (const k of ['phone', 'phone2']) if (data[k] && !ivrPhone(data[k])) { m.style.color = '#c0392b'; m.textContent = 'מספר הטלפון לא תקין: ' + data[k]; return; }
+  if (data.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) { m.style.color = '#c0392b'; m.textContent = 'כתובת המייל לא תקינה'; return; }
+  ['phone', 'phone2'].forEach(k => { if (data[k]) data[k] = ivrPhone(data[k]); });
+  m.style.color = '#555'; m.textContent = '⏳ שולח…';
+  try { await saRpc('tenant_update_request', {p_org: p.get('o'), p_token: p.get('t'), p_data: data}, true);
+    m.style.color = '#2d7a4f'; m.textContent = '✅ תודה! העדכון נשלח לוועד הבית.'; ['tuName', 'tuPhone', 'tuPhone2', 'tuEmail', 'tuNote'].forEach(id => $(id).value = ''); }
+  catch (e) { m.style.color = '#c0392b'; m.textContent = /too_many/.test(e.raw || e.message) ? 'נשלחו כבר כמה עדכונים היום. נסה שוב מחר, או פנה לוועד.' : '❌ ' + e.message; }
+}
 async function saasTenant(o, t) {
   document.body.classList.add('tenant'); document.body.classList.remove('locked');
   const v = $('tenantView');
@@ -4933,7 +4953,7 @@ async function saasTenant(o, t) {
   try {
     const d = await saRpc('get_tenant_page', {p_org: o, p_token: t}, true);
     if (!d || !d.html) { v.innerHTML = bad; return; }
-    v.innerHTML = d.html + (d.updated_at ? '<div style="text-align:center;color:#999;font-size:.75rem;padding:0 0 20px;background:#f7f5f0">הנתונים נכונים לתאריך ' + dmy(new Date(d.updated_at)) + '</div>' : '');
+    v.innerHTML = d.html + (d.upd !== false ? saTenantForm() : '') + (d.updated_at ? '<div style="text-align:center;color:#999;font-size:.75rem;padding:0 0 20px;background:#f7f5f0">הנתונים נכונים לתאריך ' + dmy(new Date(d.updated_at)) + '</div>' : '');
   } catch (e) { v.innerHTML = bad.replace('הקישור לא תקין', 'לא ניתן לטעון כרגע').replace('ייתכן שהקישור שגוי או ישן. פנה לוועד הבית לקבלת קישור חדש.', esc(e.message)); }
 }
 
@@ -5132,7 +5152,7 @@ function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadS
    האתר מכין "תמונת מצב" לטלפון (יתרות, חודשים, תשלומים, קופה, משימות) ומעדכן אותה אחרי כל שמירה.
    פעולות שנעשו בטלפון (מזומן, הוצאה, אשראי, מייל, SMS, משימה) נמשכות לכאן ונכנסות לנתונים.
    ════════════════════════════════════════════════════════════════ */
-const IVR_DEF = {pin: '', payOn: true, mailOn: true, finDetail: true, mosad: '', vaad: [], ann: null};
+const IVR_DEF = {pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null};
 function ivrCfg() { let c = {}; try { c = JSON.parse(lsGet('ivrCfg', '{}')) || {}; } catch (e) {}
   c = Object.assign({}, IVR_DEF, c);
   if (!c.vaad.length) { try { const v = JSON.parse(lsGet('vaadPhones', '{}')); c.vaad = [v.p1, v.p2, v.p3].filter(Boolean); } catch (e) {} }
@@ -5168,7 +5188,7 @@ function ivrSnapshot() {
     debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).slice(0, 120), t.due]);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
-    mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
@@ -5227,6 +5247,12 @@ function ivrApply(rows) {
     } else if (q.kind === 'sms') {
       if (r) comm('ivrs' + q.id, r.id, {at: x.at || '', channel: 'SMS', note: x.ok ? 'נשלחה הודעת SMS מהטלפון ל-' + x.to + ' · ' + (x.d || '') : '❌ שליחת SMS נכשלה: ' + (x.err || '')});
       done.push(q.id);
+    } else if (q.kind === 'upd') {
+      const rr = r || (x.token ? S.residents.find(z => z.token === x.token) : null);
+      if (rr) { const req = {id: 'u' + q.id, rid: rr.id, at: q.at, src: x.src, by: x.by || '', name: x.name || '', phone: x.phone || '', phone2: x.phone2 || '', email: x.email || '', note: x.note || ''};
+        if (ivrCfg().updAuto) updApply(req); else { const L = updReqs(); if (!L.some(z => z.id === req.id)) { L.push(req); lsSet('updReqs', JSON.stringify(L)); } }
+        changed = true; }
+      done.push(q.id);
     } else done.push(q.id);
   });
   if (needNd && !_ndBusy) setTimeout(() => syncNedarim({silent: true}).then(() => saIvrSchedule(3000)), 500);
@@ -5234,6 +5260,33 @@ function ivrApply(rows) {
   done.changed = changed;
   return done;
 }
+
+/* ─── בקשות לעדכון פרטים (מהטלפון או מהקישור האישי) ─── */
+function updReqs() { try { return JSON.parse(lsGet('updReqs', '[]')) || []; } catch (e) { return []; } }
+function updDesc(q) { const a = []; if (q.name) a.push('שם: ' + q.name); if (q.phone) a.push('טלפון: ' + q.phone); if (q.phone2) a.push('טלפון נוסף: ' + q.phone2); if (q.email) a.push('מייל: ' + q.email); if (q.note) a.push('הערה: ' + q.note); return a.join(' · '); }
+function updApply(q) {
+  const r = resById(q.rid); if (!r) return;
+  if (q.name && norm(q.name) !== norm(r.tenantName)) { if (!r.aliases.some(a => norm(a) === norm(r.tenantName))) r.aliases.push(r.tenantName); r.tenantName = q.name.trim(); if (!r.aliases.some(a => norm(a) === norm(r.tenantName))) r.aliases.unshift(r.tenantName); }
+  const has = p => [r.phone, r.phone2].some(x => ivrPhone(x) && ivrPhone(x) === ivrPhone(p));
+  if (q.phone && !has(q.phone)) { if (r.phone && !r.phone2) r.phone2 = r.phone; r.phone = q.phone; }
+  if (q.phone2 && !has(q.phone2)) { if (!r.phone) r.phone = q.phone2; else r.phone2 = q.phone2; }
+  if (q.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q.email)) r.email = q.email.trim();
+  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), channel: q.src === 'phone' ? 'טלפון' : 'קישור אישי', result: 'למידע', note: '✏️ עודכנו פרטים לבקשת הדייר: ' + updDesc(q)});
+}
+function updDecide(id, ok) {
+  const L = updReqs(), q = L.find(z => z.id === id); if (!q) return;
+  if (ok) updApply(q);
+  lsSet('updReqs', JSON.stringify(L.filter(z => z.id !== id))); refresh(); toast(ok ? '✅ הפרטים עודכנו' : 'הבקשה נדחתה');
+  if ($('ivr2Modal') && !$('ivr2Modal').classList.contains('hidden')) saIvrRenderLog();
+}
+function updBoxHtml() {
+  const L = updReqs(); if (!L.length) return '';
+  return '<div class="alert alert-warn" style="margin-bottom:12px"><b>✏️ ' + L.length + ' בקשות של דיירים לעדכון פרטים</b>' + L.map(q => { const r = resById(q.rid);
+    return '<div class="list-item" style="background:var(--surface);margin-top:6px"><div><div class="t">🏠 ' + (r ? esc(r.apt + ' — ' + r.tenantName) : 'דייר שנמחק') + ' <span class="small muted">' + (q.src === 'phone' ? '📞 מהטלפון' : '🔗 מהקישור האישי') + ' · ' + dmy(new Date(q.at)) + '</span></div><div class="s">' + esc(updDesc(q)) + '</div>' +
+      (r ? '<div class="s muted">כרגע: ' + esc([r.tenantName, r.phone, r.phone2, r.email].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' +
+      '<div style="display:flex;gap:6px">' + (r ? '<button class="btn btn-green btn-sm" onclick="updDecide(\'' + q.id + '\',true)">✓ אשר ועדכן</button>' : '') + '<button class="btn btn-ghost btn-sm" onclick="updDecide(\'' + q.id + '\',false)">✕ דחה</button></div></div>'; }).join('') + '</div>';
+}
+if (typeof renderTasks === 'function') { const _rtOrig = renderTasks; renderTasks = function () { _rtOrig.apply(this, arguments); const el = $('tasksBox'); if (el && SAAS) { const h = updBoxHtml(); if (h) el.insertAdjacentHTML('afterbegin', h); } }; }
 
 /* ─── חלון ההגדרות של הוועד ─── */
 async function saIvrOpen() {
@@ -5245,11 +5298,13 @@ async function saIvrOpen() {
       '<div class="form-row"><label>מספר מוסד בנדרים פלוס (לתשלום באשראי בטלפון)</label><input id="ivMosad" dir="ltr" maxlength="8" value="' + esc(c.mosad) + '"></div>' +
       '<div class="form-row" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="ivPayOn"' + (c.payOn !== false ? ' checked' : '') + '> לאפשר לדיירים לשלם באשראי בטלפון</label>' +
         '<label class="check"><input type="checkbox" id="ivMailOn"' + (c.mailOn !== false ? ' checked' : '') + '> לאפשר לדיירים לבקש פירוט למייל</label>' +
-        '<label class="check"><input type="checkbox" id="ivFinDetail"' + (c.finDetail !== false ? ' checked' : '') + '> להשמיע לדיירים הכנסות והוצאות של החודש האחרון</label></div>' +
+        '<label class="check"><input type="checkbox" id="ivFinDetail"' + (c.finDetail !== false ? ' checked' : '') + '> להשמיע לדיירים הכנסות והוצאות של החודש האחרון</label>' +
+        '<label class="check"><input type="checkbox" id="ivUpdOn"' + (c.updOn !== false ? ' checked' : '') + '> לאפשר לדיירים לעדכן טלפון / מייל / שם (בטלפון ובקישור האישי)</label>' +
+        '<label class="check"><input type="checkbox" id="ivUpdAuto"' + (c.updAuto ? ' checked' : '') + '> לעדכן אוטומטית, בלי אישור שלי</label></div>' +
     '</div>' +
     '<div class="form-row" style="margin-top:8px"><label>📢 הודעה כתובה לדיירים (מוקראת בטלפון)</label><textarea id="ivAnn" rows="2" placeholder="למשל: ביום שלישי תהיה הפסקת מים בין 9 ל-11">' + esc(c.ann && c.ann.text || '') + '</textarea>' +
       '<div class="hint">אפשר גם להקליט הודעה בקול מהטלפון (תפריט הוועד ← 8). ההודעה החדשה יותר היא שמושמעת.</div><div id="ivAnnRec" class="small"></div></div>' +
-    '<h3 class="sub" style="margin:14px 0 6px">📋 פעולות אחרונות מהטלפון</h3><div id="ivr2Log" class="small muted">⏳</div>';
+    '<div id="ivUpdBox" style="margin-top:10px"></div><h3 class="sub" style="margin:14px 0 6px">📋 פעולות אחרונות מהטלפון</h3><div id="ivr2Log" class="small muted">⏳</div>';
   openModal('ivr2Modal');
   await saIvrSync(true);
   saIvrRenderLog();
@@ -5265,11 +5320,12 @@ function saIvrRenderLog() {
       ' <button class="btn btn-ghost btn-xs" onclick="saIvrCopyNotice()">📋 העתק הודעה לדיירים</button>'
     : 'מנהל המערכת עדיין לא חיבר את הקו הטלפוני. אפשר כבר עכשיו למלא את ההגדרות.';
   const a = d.ann;
+  if ($('ivUpdBox')) $('ivUpdBox').innerHTML = updBoxHtml();
   $('ivAnnRec').innerHTML = a && a.type === 'rec' ? '🎙 יש הודעה מוקלטת מהטלפון (' + dmy(new Date(a.at)) + ') <button class="btn btn-ghost btn-xs" onclick="saIvrClearRec()">🗑 מחק אותה</button>' : '';
-  const K = {cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
+  const K = {upd: '✏️ עדכון פרטים', cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
   const L = d.recent || [];
   $('ivr2Log').innerHTML = L.length ? '<table class="tbl"><tbody>' + L.map(q => { const x = q.data || {}, r = x.rid ? resById(x.rid) : null;
-    const what = q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
+    const what = q.kind === 'upd' ? (r || (x.token && S.residents.find(z => z.token === x.token)) ? esc(((r || S.residents.find(z => z.token === x.token)).apt) + ' — ') : '') + esc(updDesc(x)) : q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
       (r ? esc(r.apt + ' — ' + r.tenantName) + ' · ' : '') + (x.amount ? cur(x.amount) : '') + (q.kind === 'mail' || q.kind === 'sms' ? (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : '');
     return '<tr><td style="white-space:nowrap">' + dmy(new Date(q.at)) + ' ' + new Date(q.at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + '</td><td>' + (K[q.kind] || esc(q.kind)) + '</td><td>' + what + '</td><td class="muted">' + (q.status === 'new' ? '⏳ ממתין' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
     : 'עדיין לא בוצעו פעולות מהטלפון.';
@@ -5290,7 +5346,7 @@ async function saIvrSave() {
   if ($('ivPayOn').checked && !mosad) toast('שים לב: בלי מספר מוסד בנדרים, אפשרות התשלום בטלפון לא תופיע', true);
   const at = $('ivAnn').value.trim();
   const ann = at ? (c.ann && c.ann.text === at ? c.ann : {text: at, at: new Date().toISOString()}) : null;
-  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, finDetail: $('ivFinDetail').checked, ann}));
+  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, ann}));
   save(); await saIvrSync(true); saIvrRenderLog(); toast('✅ ההגדרות נשמרו והנתונים בטלפון עודכנו');
 }
 
