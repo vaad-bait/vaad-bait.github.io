@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612161426" data-app>
+<meta name="vaad-build" content="202612161432" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -201,7 +201,7 @@ body.locked #app{display:none}
 .hgo-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.hgo{display:inline-block;background:var(--primary-light,#e8f0f7);color:var(--primary,#2c5f8a);border-radius:14px;padding:3px 11px;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer}.hgo:hover{filter:brightness(.95);text-decoration:underline}
 .hgo-flash{outline:3px solid #f0a020!important;outline-offset:3px;border-radius:6px;transition:outline-color .4s}
 .saasonly{display:none!important}body.saas .nosaas{display:none!important}
-body.saas span.saasonly,body.saas button.saasonly,body.saas label.saasonly{display:inline-flex!important}body.saas div.saasonly,body.saas details.saasonly{display:block!important}
+body.saas span.saasonly,body.saas button.saasonly,body.saas label.saasonly{display:inline-flex!important}body.saas div.saasonly,body.saas details.saasonly,body.saas li.saasonly-li{display:list-item!important}body.saas details.saasonly{display:block!important}.saasonly-li{display:none}
 body.saas #adminLock{display:none!important}
 body.saas button.saasonly.sa-off{display:none!important}
 body.saas:not(.sa-admin) .sa-admin-only{display:none!important}
@@ -516,6 +516,7 @@ body.tenant #tenantView{display:block}
         <details><summary>⏰ משימות ותזכורות</summary><ol>
           <li>בראש <b>📋 סיכום דיירים</b> ← <b>➕ משימה חדשה</b>. כותבים מה לעשות ועד מתי, ובוחרים לאילו חברי ועד לשלוח תזכורת.</li>
           <li>כל בוקר נשלחת תזכורת במייל, עד שמסמנים ✓ בוצע.</li>
+          <li class="saasonly-li"><b>📞 הודעה קולית:</b> בחלון המשימה מסמנים חבר ועד (או "לכל חברי הוועד"), ובשמירה יוצאת אליו שיחה שמקריאה את המשימה. השמות והטלפונים נקבעים ב-⚙️ ← 📞 מערכת טלפונית.</li>
           <li><b>דוח קבוע לחברי הוועד</b> (חייבים, כרטיסים חסומים): ⚙️ ← <b>📬 דוח קבוע לחברי הוועד</b>.</li>
         </ol><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','משימה חדשה',1)">➡️ ➕ משימה חדשה</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','דוח קבוע לחברי הוועד')">➡️ דוח קבוע לוועד</a></div></details>
 
@@ -538,7 +539,7 @@ body.tenant #tenantView{display:block}
             <li>6 — תזכורת לכל החייבים שאינם בהסדר: במייל, ב-SMS, או <b>צינתוק</b> (הדייר חוזר לקו ושומע את החוב)</li>
             <li>7 — לדירה מסוימת: פירוט במייל, SMS או צינתוק</li>
             <li>8 — הקלטת הודעה קולית לדיירים, האזנה או מחיקה</li>
-            <li>9 — משימות: שמיעה (כולל הקלטות), סימון כבוצעה, וכוכבית — <b>הוספת משימה חדשה</b>: סוג, דירה (אם צריך לחזור לדייר), הקלטה קצרה ומספר ימים לביצוע</li>
+            <li>9 — משימות: שמיעה (כולל הקלטות), סימון כבוצעה, וכוכבית — <b>הוספת משימה חדשה</b>: סוג, דירה (אם צריך לחזור לדייר), הקלטה קצרה ומספר ימים לביצוע, ובסוף אפשר לשלוח עליה <b>הודעה קולית</b> לכל חברי הוועד או לחבר ועד מסוים</li>
             <li>כוכבית — החשבון האישי (אם חבר הוועד גם דייר) · 0 — סיום</li></ul>
           <p><b>מה נכנס לאתר לבד</b> (כשהאתר פתוח, או בכניסה הבאה): תשלומי מזומן ואשראי, הוצאות, משימות חדשות וביצוע משימות, מיילים, SMS וצינתוקים — הכל נרשם גם ביומן של הדייר.</p>
           <p><b>מה דורש אישור שלך</b> (מופיע בראש ״📋 סיכום דיירים״): בקשות דיירים לעדכון טלפון / מייל / שם, ורישום דייר חדש שהקים הוראת קבע בטלפון — ״✓ אשר ועדכן״ או ״➕ הוסף כדייר״. אפשר לבחור בהגדרות שעדכוני פרטים ייכנסו אוטומטית.</p>
@@ -997,6 +998,7 @@ body.tenant #tenantView{display:block}
       <div class="form-row full"><label>דייר (לא חובה)</label><select id="tkRes"></select></div>
       <div class="form-row full"><label>📧 למי לשלוח את התזכורת</label><div id="tkTo" data-dyn></div></div>
       <div class="form-row full"><label>הערה</label><textarea id="tkNote" style="min-height:60px"></textarea></div>
+      <div class="form-row full saasonly" id="tkVoiceRow"><label>📞 הודעה קולית בטלפון (רשות)</label><div id="tkVoice" data-dyn></div></div>
     </div>
     <div class="hint">מהתאריך שבחרת תגיע תזכורת למייל כל בוקר, עד שתסמן "בוצע".</div></div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('taskModal')">ביטול</button><button class="btn btn-green" onclick="saveTask()">💾 שמור</button></div>
@@ -5172,7 +5174,7 @@ function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadS
    האתר מכין "תמונת מצב" לטלפון (יתרות, חודשים, תשלומים, קופה, משימות) ומעדכן אותה אחרי כל שמירה.
    פעולות שנעשו בטלפון (מזומן, הוצאה, אשראי, מייל, SMS, משימה) נמשכות לכאן ונכנסות לנתונים.
    ════════════════════════════════════════════════════════════════ */
-const IVR_DEF = {bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null};
+const IVR_DEF = {vaadN: {}, bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null};
 function ivrCfg() { let c = {}; try { c = JSON.parse(lsGet('ivrCfg', '{}')) || {}; } catch (e) {}
   c = Object.assign({}, IVR_DEF, c);
   if (!c.vaad.length) { try { const v = JSON.parse(lsGet('vaadPhones', '{}')); c.vaad = [v.p1, v.p2, v.p3].filter(Boolean); } catch (e) {} }
@@ -5208,7 +5210,7 @@ function ivrSnapshot() {
     debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
-    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
@@ -5266,6 +5268,8 @@ function ivrApply(rows) {
       done.push(q.id);
     } else if (q.kind === 'sms') {
       if (r) comm('ivrs' + q.id, r.id, {at: x.at || '', channel: 'SMS', note: x.ok ? 'נשלחה הודעת SMS מהטלפון ל-' + x.to + ' · ' + (x.d || '') : '❌ שליחת SMS נכשלה: ' + (x.err || '')});
+      done.push(q.id);
+    } else if (q.kind === 'voice') {
       done.push(q.id);
     } else if (q.kind === 'tz') {
       (x.rids || []).forEach(id => { if (resById(id)) comm('ivrz' + q.id + id, id, {at: x.at || '', channel: 'טלפון', note: x.ok ? '🔔 נשלח צינתוק תזכורת מהטלפון' : '❌ צינתוק נכשל: ' + (x.err || '')}); });
@@ -5337,7 +5341,7 @@ async function saIvrOpen() {
   const c = ivrCfg();
   $('ivr2Body').innerHTML = '<div id="ivr2Status" class="alert alert-info small">⏳ טוען…</div>' +
     '<div class="form-grid">' +
-      '<div class="form-row"><label>טלפונים של חברי הוועד (אחד בכל שורה)</label><textarea id="ivVaad" rows="3" dir="ltr" style="text-align:right">' + esc(c.vaad.join('\n')) + '</textarea></div>' +
+      '<div class="form-row"><label>חברי הוועד — שם וטלפון, אחד בכל שורה</label><textarea id="ivVaad" rows="3" placeholder="משה כהן 0501234567">' + esc(c.vaad.map(p => ((c.vaadN || {})[p] ? c.vaadN[p] + ' ' : '') + p).join('\n')) + '</textarea><div class="hint">השם מוקרא בטלפון כשבוחרים למי לשלוח הודעה קולית.</div></div>' +
       '<div class="form-row"><label>קוד סודי לחברי הוועד (4–8 ספרות)</label><input id="ivPin" type="password" inputmode="numeric" maxlength="8" value="' + esc(c.pin) + '" autocomplete="new-password"><div class="hint">מבקשים אותו בכל כניסה לתפריט הוועד בטלפון.</div></div>' +
       '<div class="form-row"><label>מספר מוסד בנדרים פלוס (לתשלום באשראי בטלפון)</label><input id="ivMosad" dir="ltr" maxlength="8" value="' + esc(c.mosad) + '"></div>' +
       '<div class="form-row" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="ivPayOn"' + (c.payOn !== false ? ' checked' : '') + '> לאפשר לדיירים לשלם באשראי בטלפון</label>' +
@@ -5368,10 +5372,10 @@ function saIvrRenderLog() {
   const a = d.ann;
   if ($('ivUpdBox')) $('ivUpdBox').innerHTML = updBoxHtml();
   $('ivAnnRec').innerHTML = a && a.type === 'rec' ? '🎙 יש הודעה מוקלטת מהטלפון (' + dmy(new Date(a.at)) + ') <button class="btn btn-ghost btn-xs" onclick="saIvrClearRec()">🗑 מחק אותה</button>' : '';
-  const K = {tz: '🔔 צינתוק', task_new: '➕ משימה חדשה', keva: '📅 הוראת קבע', newres: '🆕 דייר חדש', upd: '✏️ עדכון פרטים', cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
+  const K = {voice: '📞 הודעה קולית', tz: '🔔 צינתוק', task_new: '➕ משימה חדשה', keva: '📅 הוראת קבע', newres: '🆕 דייר חדש', upd: '✏️ עדכון פרטים', cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
   const L = d.recent || [];
   $('ivr2Log').innerHTML = L.length ? '<table class="tbl"><tbody>' + L.map(q => { const x = q.data || {}, r = x.rid ? resById(x.rid) : null;
-    const what = q.kind === 'tz' ? (x.n || 0) + ' טלפונים' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'task_new' ? esc((x.cat || '') + (x.rn ? ' — ' + x.rn : '') + ' · עד ' + (x.due || '')) + (x.file ? ' 🎙' : '') : q.kind === 'newres' ? 'דירה ' + esc(x.apt || '') + ' · ' + esc(x.phone || '') + ' · ' + cur(x.amount) + ' לחודש' : q.kind === 'upd' ? (r || (x.token && S.residents.find(z => z.token === x.token)) ? esc(((r || S.residents.find(z => z.token === x.token)).apt) + ' — ') : '') + esc(updDesc(x)) : q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
+    const what = q.kind === 'voice' ? esc(x.title || '') + ' · ' + (x.n || 0) + '/' + (x.phones || 0) + ' נשלחו' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'tz' ? (x.n || 0) + ' טלפונים' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'task_new' ? esc((x.cat || '') + (x.rn ? ' — ' + x.rn : '') + ' · עד ' + (x.due || '')) + (x.file ? ' 🎙' : '') : q.kind === 'newres' ? 'דירה ' + esc(x.apt || '') + ' · ' + esc(x.phone || '') + ' · ' + cur(x.amount) + ' לחודש' : q.kind === 'upd' ? (r || (x.token && S.residents.find(z => z.token === x.token)) ? esc(((r || S.residents.find(z => z.token === x.token)).apt) + ' — ') : '') + esc(updDesc(x)) : q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
       (r ? esc(r.apt + ' — ' + r.tenantName) + ' · ' : '') + (x.amount ? cur(x.amount) : '') + (q.kind === 'mail' || q.kind === 'sms' ? (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : '');
     return '<tr><td style="white-space:nowrap">' + dmy(new Date(q.at)) + ' ' + new Date(q.at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + '</td><td>' + (K[q.kind] || esc(q.kind)) + '</td><td>' + what + '</td><td class="muted">' + (q.status === 'new' ? '⏳ ממתין' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
     : 'עדיין לא בוצעו פעולות מהטלפון.';
@@ -5385,14 +5389,15 @@ async function saIvrClearRec() { try { await saRpc('ivr_clear_ann', {p_org: SA.o
 async function saIvrSave() {
   const c = ivrCfg(), pin = $('ivPin').value.trim();
   if (pin && !/^\d{4,8}$/.test(pin)) { toast('הקוד הסודי צריך להיות 4–8 ספרות', true); return; }
-  const vaad = $('ivVaad').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean), bad = vaad.filter(v => !ivrPhone(v));
+  const vlines = $('ivVaad').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean), vaad = vlines.map(l => (l.match(/[\d+\-\s]{9,}/) || [''])[0]), bad = vlines.filter((l, i) => !ivrPhone(vaad[i]));
+  const vaadN = {}; vlines.forEach((l, i) => { const p = ivrPhone(vaad[i]), n = l.replace(/[\d+\-]/g, '').trim(); if (p && n) vaadN[p] = n; });
   if (bad.length) { toast('מספר טלפון לא תקין: ' + bad[0], true); return; }
   if (vaad.length && !pin) { toast('הגדר קוד סודי לחברי הוועד — בלעדיו אי אפשר להיכנס לתפריט הוועד', true); return; }
   const mosad = $('ivMosad').value.replace(/\D/g, '');
   if ($('ivPayOn').checked && !mosad) toast('שים לב: בלי מספר מוסד בנדרים, אפשרות התשלום בטלפון לא תופיע', true);
   const at = $('ivAnn').value.trim();
   const ann = at ? (c.ann && c.ann.text === at ? c.ann : {text: at, at: new Date().toISOString()}) : null;
-  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, ann}));
+  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), vaadN, mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, ann}));
   save(); await saIvrSync(true); saIvrRenderLog(); toast('✅ ההגדרות נשמרו והנתונים בטלפון עודכנו');
 }
 
@@ -5456,6 +5461,41 @@ function saasInit() {
   if (!SBC.url || !SBC.anon) { saSetupScreen(); return; }
   const s = saLS.get('vaadSess'); if (s) { try { SA.sess = JSON.parse(s); } catch (e) {} }
   if (SA.sess) saAfterLogin(); else saShowLogin();
+}
+
+/* ─── הודעה קולית על משימה לחברי הוועד ─── */
+async function saVoice(phones, text, title) {
+  await saEnsureToken();
+  const r = await fetch(SBC.url + '/functions/v1/vaad-ivr', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SBC.anon, Authorization: 'Bearer ' + SA.sess.access_token},
+    body: JSON.stringify({org: SA.org.id, phones, text, title})});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.ok) throw new Error(d.error || 'השליחה נכשלה');
+  return d.n;
+}
+if (typeof openTaskModal === 'function') {
+  const _otm = openTaskModal;
+  openTaskModal = function (pre) {
+    _otm.apply(this, arguments);
+    const el = $('tkVoice'); if (!el) return;
+    const c = ivrCfg(), V = c.vaad.map(ivrPhone).filter(Boolean);
+    el.innerHTML = V.length ? '<label class="check" style="margin:2px 0"><input type="checkbox" id="tkVAll" onchange="document.querySelectorAll(\'.tkVChk\').forEach(x=>x.checked=this.checked)"> <b>לכל חברי הוועד</b></label>' +
+      V.map(p => '<label class="check" style="margin:2px 0"><input type="checkbox" class="tkVChk" value="' + p + '"> ' + esc((c.vaadN || {})[p] || 'חבר ועד') + ' <span class="small muted" dir="ltr">' + p + '</span></label>').join('') +
+      '<div class="hint">בשמירה תצא שיחה שמקריאה את המשימה (עולה יחידות בימות).</div>'
+      : '<div class="small muted">כדי לשלוח הודעה קולית: ⚙️ ← 📞 מערכת טלפונית ← רושמים שם וטלפון לכל חבר ועד.</div>';
+  };
+}
+if (typeof saveTask === 'function') {
+  const _stk = saveTask;
+  saveTask = function () {
+    const phones = [...document.querySelectorAll('.tkVChk')].filter(x => x.checked).map(x => x.value);
+    const title = ($('tkText').value || '').trim(), due = $('tkDue').value, rid = $('tkRes').value, note = ($('tkNote').value || '').trim();
+    const was = $('taskModal').classList.contains('hidden');
+    _stk.apply(this, arguments);
+    if (!phones.length || !title || !$('taskModal').classList.contains('hidden') || was) return;
+    const r = rid ? resById(rid) : null, d = toDate(due);
+    const text = 'הודעה מוועד הבית ' + (S.settings.orgName || '') + '. משימה לביצוע: ' + title + (r ? '. דייר: ' + r.tenantName + ', דירה ' + r.apt : '') + (d ? '. עד ' + d.getDate() + ' ' + ['בינואר','בפברואר','במרץ','באפריל','במאי','ביוני','ביולי','באוגוסט','בספטמבר','באוקטובר','בנובמבר','בדצמבר'][d.getMonth()] : '') + (note ? '. הערה: ' + note : '') + '.';
+    saVoice(phones, text, title).then(n => toast('📞 הודעה קולית נשלחה ל-' + n + ' חברי ועד')).catch(e => toast('❌ הודעה קולית: ' + e.message, true));
+  };
 }
 
 /* ─────────────── הפעלה ─────────────── */
