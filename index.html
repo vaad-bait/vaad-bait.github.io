@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612161622" data-app>
+<meta name="vaad-build" content="202612161634" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5176,7 +5176,7 @@ function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadS
    האתר מכין "תמונת מצב" לטלפון (יתרות, חודשים, תשלומים, קופה, משימות) ומעדכן אותה אחרי כל שמירה.
    פעולות שנעשו בטלפון (מזומן, הוצאה, אשראי, מייל, SMS, משימה) נמשכות לכאן ונכנסות לנתונים.
    ════════════════════════════════════════════════════════════════ */
-const IVR_DEF = {vaadN: {}, bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null};
+const IVR_DEF = {vaadN: {}, bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null, vRetry: 2, vGap: 10, vLine: true};
 function ivrCfg() { let c = {}; try { c = JSON.parse(lsGet('ivrCfg', '{}')) || {}; } catch (e) {}
   c = Object.assign({}, IVR_DEF, c);
   if (!c.vaad.length) { try { const v = JSON.parse(lsGet('vaadPhones', '{}')); c.vaad = [v.p1, v.p2, v.p3].filter(Boolean); } catch (e) {} }
@@ -5212,7 +5212,7 @@ function ivrSnapshot() {
     debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
-    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
@@ -5356,6 +5356,11 @@ async function saIvrOpen() {
         '<label class="check"><input type="checkbox" id="ivUpdOn"' + (c.updOn !== false ? ' checked' : '') + '> לאפשר לדיירים לעדכן טלפון / מייל / שם (בטלפון ובקישור האישי)</label>' +
         '<label class="check"><input type="checkbox" id="ivUpdAuto"' + (c.updAuto ? ' checked' : '') + '> לעדכן אוטומטית, בלי אישור שלי</label></div>' +
     '</div>' +
+    '<div class="form-row" style="margin-top:8px"><label>📞 הודעות קוליות (למשימות ולדיירים) — אם לא עונים</label>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">לחייג שוב <select id="ivVRetry">' + [0, 1, 2, 3, 4, 5].map(n => '<option value="' + n + '"' + (+c.vRetry === n ? ' selected' : '') + '>' + (n ? n + ' פעמים' : 'לא') + '</option>').join('') + '</select>' +
+      ' כל <select id="ivVGap">' + [5, 10, 15, 30, 60, 120].map(n => '<option value="' + n + '"' + (+c.vGap === n ? ' selected' : '') + '>' + (n < 60 ? n + ' דקות' : n / 60 + ' שעות') + '</option>').join('') + '</select> עד שעונה</div>' +
+      '<label class="check"><input type="checkbox" id="ivVLine"' + (c.vLine !== false ? ' checked' : '') + '> אם לא ענה ולא שמע — כשיתקשר לקו של הוועד, ישמע קודם "ממתינה לכם הודעה" ואת ההודעה</label>' +
+      '<div class="hint">כל חיוג חוזר עולה יחידות בימות. "שמע" = ענה ונשאר בשיחה לפחות 6 שניות.</div></div>' +
     '<div class="form-row" style="margin-top:8px"><label>🏦 פרטי חשבון הבנק להעברה (מוקראים בטלפון לכל מי שמבקש)</label><div class="form-grid">' +
       [['ivBkOwner', 'שם בעל החשבון', 'owner'], ['ivBkBank', 'בנק (שם או מספר)', 'bank'], ['ivBkBranch', 'סניף', 'branch'], ['ivBkAcc', 'מספר חשבון', 'acc']].map(f => '<input id="' + f[0] + '" placeholder="' + f[1] + '" value="' + esc((c.bank || {})[f[2]] || '') + '">').join('') + '</div></div>' +
     '<div class="form-row" style="margin-top:8px"><label>📢 הודעה כתובה לדיירים (מוקראת בטלפון)</label><textarea id="ivAnn" rows="2" placeholder="למשל: ביום שלישי תהיה הפסקת מים בין 9 ל-11">' + esc(c.ann && c.ann.text || '') + '</textarea>' +
@@ -5404,7 +5409,7 @@ async function saIvrSave() {
   if ($('ivPayOn').checked && !mosad) toast('שים לב: בלי מספר מוסד בנדרים, אפשרות התשלום בטלפון לא תופיע', true);
   const at = $('ivAnn').value.trim();
   const ann = at ? (c.ann && c.ann.text === at ? c.ann : {text: at, at: new Date().toISOString()}) : null;
-  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), vaadN, mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, ann}));
+  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), vaadN, mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, vRetry: +$('ivVRetry').value, vGap: +$('ivVGap').value, vLine: $('ivVLine').checked, ann}));
   save(); await saIvrSync(true); saIvrRenderLog(); toast('✅ ההגדרות נשמרו והנתונים בטלפון עודכנו');
 }
 
@@ -5475,7 +5480,7 @@ async function saVoice(phones, text, title, extra) {
   await saEnsureToken();
   const c = ivrCfg();
   const r = await fetch(SBC.url + '/functions/v1/vaad-ivr', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SBC.anon, Authorization: 'Bearer ' + SA.sess.access_token},
-    body: JSON.stringify(Object.assign({org: SA.org.id, phones, text, title, names: c.vaadN || {}}, extra || {}))});
+    body: JSON.stringify(Object.assign({org: SA.org.id, phones, text, title, names: c.vaadN || {}, retry: +c.vRetry || 0, gap: +c.vGap || 10, line: c.vLine !== false}, extra || {}))});
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) throw new Error(d.error || 'השליחה נכשלה');
   if (vlogMerge({calls: d.calls || [], title, tk: (extra || {}).tk || '', date: ymd(today()), at: nowHM()})) { save(); refresh(); }
@@ -5488,7 +5493,7 @@ function vlogMerge(x, qid) {
   (x.calls || []).forEach(c => {
     const e = L.find(z => z.k === c.k);
     if (e) { if (x.tk && !e.tk) { e.tk = x.tk; ch = true; } return; }
-    L.unshift({k: c.k, ph: c.ph, name: c.name || '', rid: c.rid || '', tk: c.tk || x.tk || '', title: x.title || '', date: x.date || ymd(today()), at: x.at || '', st: c.st || 'sent', err: c.err || ''}); ch = true;
+    L.unshift({k: c.k, ph: c.ph, name: c.name || '', rid: c.rid || '', tk: c.tk || x.tk || '', title: x.title || '', date: x.date || ymd(today()), at: x.at || '', st: c.st || 'sent', err: c.err || '', max: c.max || 1, line: !!c.line, tries: 1}); ch = true;
     if (c.rid && resById(c.rid) && !S.comms.some(z => z.id === 'vc' + c.k)) S.comms.unshift({id: 'vc' + c.k, rid: c.rid, date: today(), at: x.at || '', channel: 'טלפון', result: 'למידע', note: '📞 הודעה קולית: ' + vStatTxt(L[0])});
   });
   if (ch) lsSet('vlog', JSON.stringify(L.slice(0, 300)));
@@ -5496,9 +5501,13 @@ function vlogMerge(x, qid) {
 }
 function vlogStat(x) {
   const L = vlog(), e = L.find(z => z.k === x.k); if (!e) return false;
-  if (x.st === 'UP') { if (e.st !== 'heard') e.st = 'up'; }
-  else if (x.st === 'DOWN') { e.st = 'heard'; e.ms = x.ms || 0; }
-  else if (e.st !== 'heard' && e.st !== 'up') { e.st = 'no'; e.fr = x.fr || ''; }
+  if (x.max) e.max = x.max; if (x.tries) e.tries = x.tries; if (x.line != null) e.line = !!x.line;
+  if (e.st === 'heard' || e.st === 'line') { /* כבר שמע */ }
+  else if (x.st === 'LINE') e.st = 'line';
+  else if (x.st === 'UP') e.st = 'up';
+  else if (x.st === 'RETRY') e.st = x.ok === false ? 'retry' : 'sent';
+  else if (x.st === 'DOWN' && (x.ms || 0) >= 6000) { e.st = 'heard'; e.ms = x.ms; }
+  else { e.st = x.retry ? 'retry' : 'no'; if (x.st === 'DOWN') e.short = x.ms || 0; e.fr = x.fr || ''; }
   e.upd = (x.date ? dmy(toDate(x.date)) + ' ' : '') + (x.at || '');
   lsSet('vlog', JSON.stringify(L));
   const cm = S.comms.find(z => z.id === 'vc' + e.k); if (cm) cm.note = '📞 הודעה קולית: ' + vStatTxt(e);
@@ -5506,7 +5515,10 @@ function vlogStat(x) {
 }
 function vStatTxt(e) {
   const mmss = ms => { const t = Math.round((ms || 0) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  return e.st === 'heard' ? (e.ms && e.ms < 4000 ? '⚠️ ענה וניתק מיד (' + mmss(e.ms) + ')' : '✅ ענה ושמע (' + mmss(e.ms) + ' דק׳)') : e.st === 'up' ? '📞 ענה — בשיחה' : e.st === 'no' ? '❌ לא ענה' : e.st === 'fail' ? '❌ לא נשלח' + (e.err ? ': ' + e.err : '') : '⏳ נשלח, עוד לא ענה';
+  const tr = (e.max || 1) > 1 ? ' (חיוג ' + (e.tries || 1) + ' מתוך ' + e.max + ')' : '';
+  const miss = e.short != null && e.short > 0 ? 'ענה וניתק מיד' : 'לא ענה';
+  return e.st === 'heard' ? '✅ ענה ושמע (' + mmss(e.ms) + ' דק׳)' + tr : e.st === 'line' ? '✅ שמע את ההודעה כשהתקשר לקו' : e.st === 'up' ? '📞 ענה — בשיחה' + tr :
+    e.st === 'retry' ? '🔁 ' + miss + ' — יחייג שוב' + tr : e.st === 'no' ? '❌ ' + miss + tr + (e.line ? ' · ישמע את ההודעה כשיתקשר לקו' : '') : e.st === 'fail' ? '❌ לא נשלח' + (e.err ? ': ' + e.err : '') : '⏳ נשלח, עוד לא ענה' + tr;
 }
 function taskExtra(t) {
   const E = vlog().filter(e => e.tk && (e.tk === t.id || (t.vk && e.tk === t.vk))); if (!E.length) return '';
@@ -5516,7 +5528,7 @@ function vlogHtml() {
   const L = vlog().slice(0, 25); if (!L.length) return '';
   return '<h3 class="sub" style="margin-top:12px">📞 הודעות קוליות — האם שמעו</h3><table class="tbl"><tbody>' + L.map(e => { const r = e.rid ? resById(e.rid) : null;
     return '<tr><td style="white-space:nowrap">' + esc(dmy(toDate(e.date)) + ' ' + (e.at || '')) + '</td><td>' + esc(r ? r.apt + ' — ' + r.tenantName : e.name || 'חבר ועד') + ' <span class="small muted" dir="ltr">' + esc(e.ph) + '</span></td><td class="small">' + esc(e.title || '') + '</td><td>' + vStatTxt(e) + '</td></tr>'; }).join('') + '</tbody></table>' +
-    '<div class="hint">הסטטוס מתעדכן כמה דקות אחרי השיחה. "ענה ושמע" עם משך השיחה; אם המשך קצר מאוד — כנראה ניתק לפני סוף ההודעה.</div>';
+    '<div class="hint">הסטטוס מתעדכן כמה דקות אחרי השיחה. "ענה ושמע" = ענה ונשאר בשיחה לפחות 6 שניות.</div>';
 }
 async function saResVoice(rid) {
   const r = resById(rid); if (!r) return;
