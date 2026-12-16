@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612151123" data-app>
+<meta name="vaad-build" content="202612160956" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -517,6 +517,14 @@ body.tenant #tenantView{display:block}
           <li><b>דוח קבוע לחברי הוועד</b> (חייבים, כרטיסים חסומים): ⚙️ ← <b>📬 דוח קבוע לחברי הוועד</b>.</li>
         </ol></details>
 
+        <details class="saasonly"><summary>📞 מערכת טלפונית — לדיירים ולוועד</summary><ol>
+          <li>⚙️ הגדרות ← <b>📞 מערכת טלפונית</b>: רושמים את הטלפונים של חברי הוועד, קוד סודי (4–8 ספרות), ומספר מוסד בנדרים פלוס (לתשלום באשראי). 💾 שמור ועדכן.</li>
+          <li>ודאו שלכל דייר רשום טלפון בכרטיס הדייר — כך המערכת מזהה אותו כשהוא מתקשר.</li>
+          <li><b>דייר מתקשר</b> ושומע: יתרה, חודשים שלא שולמו, תשלומים אחרונים, תשלום באשראי, מצב הקופה וההוצאות, הודעת הוועד, ובקשת פירוט למייל.</li>
+          <li><b>חבר ועד מתקשר</b> (מהטלפון הרשום + הקוד הסודי): רישום מזומן או הוצאה, מצב הקופה, רשימת חייבים, מצב דירה, תזכורת לכל החייבים (מייל / SMS), פירוט לדירה, הקלטת הודעה לדיירים, וסימון משימות כבוצעו.</li>
+          <li>מה שנעשה בטלפון נכנס לאתר לבד (כשהאתר פתוח, או בכניסה הבאה), ומופיע גם ביומן של הדייר. רשימת הפעולות האחרונות — בחלון "מערכת טלפונית".</li>
+          <li>כפתור <b>📋 העתק הודעה לדיירים</b> מכין הודעה עם מספר הקו וקוד הוועד — לשלוח בוואטסאפ או לתלות בלוח המודעות.</li>
+        </ol></details>
         <details><summary>💾 גיבוי, סיסמה ויציאה</summary><ul>
           <li>הנתונים <b>נשמרים לבד</b> בכל שינוי. אין כפתור שמירה כללי.</li>
           <li>גיבוי למחשב: ⚙️ ← 💾 גיבוי ושמירה ← <b>💾 הורד גיבוי (JSON)</b>.</li>
@@ -654,7 +662,7 @@ body.tenant #tenantView{display:block}
         <div class="set-card">
           <h3>🔗 חיבורים</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-outline btn-sm" onclick="openIvrSettings()">📞 ימות המשיח (IVR)</button>
+            <button class="btn btn-outline btn-sm" onclick="openIvrSettings()"><span class="nosaas">📞 ימות המשיח (IVR)</span><span class="saasonly">📞 מערכת טלפונית</span></button>
             <button class="btn btn-outline btn-sm" onclick="openNedarimSettings()">💳 נדרים פלוס</button>
             <button class="btn btn-outline btn-sm" onclick="genAllTokens()">🔗 צור קישור אישי לכל דייר</button>
           </div>
@@ -1111,6 +1119,17 @@ body.tenant #tenantView{display:block}
       <button class="btn btn-outline btn-sm" onclick="syncIvrData(false)">📥 סנכרן עכשיו</button>
       <button class="btn btn-primary btn-sm" onclick="pushToIvr()">📡 עדכן יתרות ב-IVR</button>
       <button class="btn btn-green btn-sm" onclick="closeIvrSettings()">💾 שמור וסגור</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="ivr2Modal" data-app>
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><h2>📞 מערכת טלפונית</h2><button class="modal-close" onclick="closeModal('ivr2Modal')">✕</button></div>
+    <div class="modal-body" id="ivr2Body" data-dyn></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="saIvrSync(true).then(saIvrRenderLog)">🔄 סנכרן עכשיו</button>
+      <button class="btn btn-green btn-sm" onclick="saIvrSave()">💾 שמור ועדכן</button>
     </div>
   </div>
 </div>
@@ -4399,6 +4418,7 @@ function downloadLoader() {
 let _ivrTimer = null;
 function ivrApi(url) { return url.replace(/\/$/, '') + (url.includes('vercel.app') ? '/api/ivr' : '/ivr'); }
 function openIvrSettings() {
+  if (SAAS) { saIvrOpen(); return; }
   $('ivrServerUrl').value = lsGet('ivrUrl', ''); $('ivrApiSecret').value = lsGet('ivrSecret', '');
   try { const v = JSON.parse(lsGet('vaadPhones', '{}')); $('vaadPhone1').value = v.p1 || ''; $('vaadPhone2').value = v.p2 || ''; $('vaadPhone3').value = v.p3 || ''; } catch (e) {}
   $('ivrResult').innerHTML = ''; openModal('ivrModal');
@@ -4819,6 +4839,7 @@ async function saOpenOrg(id) {
   SA.lastSnap = JSON.stringify(KV); SA.dirty = false; clearTimeout(SA.timer);
   $('savedBadge').textContent = SA.readOnly ? '🔒 קריאה בלבד' : '☁️ מחובר';
   saTenantInit();
+  saIvrInit();
 }
 function saBanner() {
   const d = SA.org, b = $('saasBanner'); if (!b || !d) return;
@@ -4851,7 +4872,7 @@ async function saSave() {
     SA.lastSnap = snap;
     if (JSON.stringify(KV) === snap) SA.dirty = false;
     saBadge('☁️ נשמר ' + new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}));
-    saTenantSchedule();
+    saTenantSchedule(); saIvrSchedule();
   } catch (e) {
     if (/conflict/.test(e.raw || '')) { SA.readOnly = true; SA.dirty = false; saConflict(); }
     else if (/expired|blocked/.test(e.raw || '')) { SA.readOnly = true; SA.org.expired = /expired/.test(e.raw); SA.org.active = !/blocked/.test(e.raw); saBanner(); saBadge('🔒 לא נשמר'); toast('❌ ' + e.message, true); }
@@ -4974,7 +4995,7 @@ function saAdminRender() {
   const btn = (t, f, cls) => '<button class="btn ' + (cls || 'btn-ghost') + ' btn-xs" onclick="' + f + '">' + t + '</button>';
   $('saAdm').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
     '<div><h2 style="margin:0;color:#2c5f8a">🛠 ניהול מערכת — ועדי בתים</h2><div class="small muted">' + tot + ' ועדים · ' + act + ' פעילים' + (soon ? ' · <b style="color:#b9650f">' + soon + ' מסתיימים בשבועיים הקרובים</b>' : '') + '</div></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('📞 מערכת טלפונית', 'saIvrAdmin()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
     '<div id="saDlg"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
@@ -5105,6 +5126,186 @@ async function saMailSetup() {
   };
 }
 function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadSafe(); else saOpenOrg(id); }
+
+/* ════════════════════════════════════════════════════════════════
+   📞 מערכת טלפונית (ימות המשיח) — קו משותף לכל הוועדים
+   האתר מכין "תמונת מצב" לטלפון (יתרות, חודשים, תשלומים, קופה, משימות) ומעדכן אותה אחרי כל שמירה.
+   פעולות שנעשו בטלפון (מזומן, הוצאה, אשראי, מייל, SMS, משימה) נמשכות לכאן ונכנסות לנתונים.
+   ════════════════════════════════════════════════════════════════ */
+const IVR_DEF = {pin: '', payOn: true, mailOn: true, mosad: '', vaad: [], ann: null};
+function ivrCfg() { let c = {}; try { c = JSON.parse(lsGet('ivrCfg', '{}')) || {}; } catch (e) {}
+  c = Object.assign({}, IVR_DEF, c);
+  if (!c.vaad.length) { try { const v = JSON.parse(lsGet('vaadPhones', '{}')); c.vaad = [v.p1, v.p2, v.p3].filter(Boolean); } catch (e) {} }
+  if (!c.mosad) c.mosad = lsGet('nedarimMosadId', '');
+  return c; }
+function ivrPhone(s) { let d = String(s || '').replace(/\D/g, ''); if (d.startsWith('972')) d = '0' + d.slice(3); if (d.length === 9 && !d.startsWith('0')) d = '0' + d; return /^0\d{8,9}$/.test(d) ? d : ''; }
+function ivrSnapshot() {
+  rebuild();
+  const cfg = ivrCfg(), td = today(), d30 = new Date(td.getTime() - 30 * 864e5), y0 = new Date(td.getFullYear(), 0, 1);
+  const res = [], phones = [];
+  S.residents.forEach(r => {
+    const c = calcOf(r), ph = [r.phone, r.phone2].map(ivrPhone).filter(Boolean);
+    const pays = c.pays.slice().sort((a, b) => b.date - a.date).slice(0, 5).map(p => [r2(p.amount), ymd(p.date), p.source || '']);
+    res.push({i: r.id, a: r.apt, n: r.tenantName, act: !!c.active, arr: !!r.arrangement, e: r.email || '', ph, l: residentLink(r),
+      d: r2(c.debt), m: c.open.length, om: c.open.slice(0, 60).map(o => [mName(o.i), r2(o.due)]), cr: r2(c.credit), cd: r2(c.currentDue), f: r2(c.fee), p: pays});
+    ph.forEach(p => phones.push({p, r: 'res', i: r.id}));
+  });
+  cfg.vaad.map(ivrPhone).filter(Boolean).forEach(p => phones.push({p, r: 'vaad', i: ''}));
+  const pays = S.payments.filter(p => !p.ignored && IDX.owner.get(p.id)), exps = allExpenses();
+  const sum = (a, f) => r2(a.filter(x => f(x.date)).reduce((s, x) => s + x.amount, 0));
+  const act = res.filter(x => x.act && x.d > 0.5);
+  const fin = {bal: balanceAt(null), in30: sum(pays, d => d >= d30 && d <= td), out30: sum(exps, d => d >= d30 && d <= td), inY: sum(pays, d => d >= y0 && d <= td), outY: sum(exps, d => d >= y0 && d <= td),
+    exp: exps.filter(e => e.date <= td && e.amount > 0).sort((a, b) => b.date - a.date).slice(0, 6).map(e => [e.desc, r2(e.amount), ymd(e.date), e.cat || '']),
+    debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
+  const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).slice(0, 120), t.due]);
+  const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
+    mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+  return {snap, phones};
+}
+const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
+function saIvrSchedule(ms) { clearTimeout(IVR.timer); IVR.timer = setTimeout(saIvrSync, ms == null ? 6000 : ms); }
+function saIvrInit() {
+  if (SA.readOnly) return;
+  saIvrSchedule(4000);
+  clearInterval(IVR.every); IVR.every = setInterval(() => saIvrSync(), 3 * 60 * 1000);
+}
+/* מושך פעולות מהטלפון, מכניס אותן, ומעדכן את תמונת המצב בשרת */
+async function saIvrSync(force) {
+  if (!SA.org || SA.readOnly || IVR.busy) return;
+  IVR.busy = true;
+  try {
+    const d = await saRpc('ivr_pull', {p_org: SA.org.id}); IVR.info = d;
+    const done = d.new && d.new.length ? ivrApply(d.new) : [];
+    if (done.changed) { refresh(); return; } // קודם שומרים בענן; אחרי השמירה הסנכרון הבא יסמן אותן כ"נכנסו"
+    const {snap, phones} = ivrSnapshot();
+    const h = await saSha(JSON.stringify(snap) + JSON.stringify(phones) + ymd(today()));
+    if (force || done.length || h !== IVR.hash) {
+      const r = await saRpc('ivr_push', {p_org: SA.org.id, p_snap: snap, p_phones: phones, p_done: done.map(Number)});
+      IVR.hash = h; if (IVR.info) IVR.info.code = r.code;
+    }
+    if ($('ivr2Modal') && !$('ivr2Modal').classList.contains('hidden')) saIvrRenderLog();
+  } catch (e) { /* ינסה שוב בשמירה הבאה */ }
+  finally { IVR.busy = false; }
+}
+function ivrApply(rows) {
+  const done = []; let changed = false, needNd = false;
+  const comm = (id, rid, o) => { if (S.comms.some(c => c.id === id)) return; S.comms.unshift(Object.assign({id, rid, date: today(), result: 'למידע'}, o)); changed = true; };
+  rebuild();
+  rows.forEach(q => {
+    const x = q.data || {}, d = toDate(x.date) || toDate(String(q.at || '').slice(0, 10)) || today(), r = x.rid ? resById(x.rid) : null;
+    if (q.kind === 'cash') {
+      if (!S.payments.some(p => p.id === 'ivr' + q.id)) { S.payments.push(normPayment({id: 'ivr' + q.id, rid: r ? r.id : null, name: r ? r.tenantName : (x.name || '?'), amount: x.amount, date: d, source: 'מזומן', note: 'נרשם בטלפון' + (x.by ? ' (' + x.by + ')' : '')})); changed = true; }
+      done.push(q.id);
+    } else if (q.kind === 'expense') {
+      if (!S.expenses.some(e => e.id === 'ivre' + q.id)) { S.expenses.push(normExpense({id: 'ivre' + q.id, desc: 'הוצאה שנרשמה בטלפון', amount: x.amount, date: d, cat: x.cat || 'אחר', source: 'IVR'})); changed = true; }
+      done.push(q.id);
+    } else if (q.kind === 'task_done') {
+      const t = (S.tasks || []).find(t => t.id === x.tid); if (t && !t.done) { t.done = true; t.doneAt = ymd(d); changed = true; }
+      done.push(q.id);
+    } else if (q.kind === 'card') {
+      if (r) comm('ivrc' + q.id, r.id, {at: x.at || '', channel: 'טלפון', note: '💳 שילם בכרטיס אשראי דרך הטלפון: ' + cur(x.amount)});
+      if (!ndReady()) {
+        if (!S.payments.some(p => p.id === 'ivrc' + q.id)) { S.payments.push(normPayment({id: 'ivrc' + q.id, rid: r ? r.id : null, name: r ? r.tenantName : '?', amount: x.amount, date: d, source: 'אשראי', note: 'שולם בטלפון (נדרים פלוס)'})); changed = true; }
+        done.push(q.id);
+      } else {
+        // נדרים מחובר: התשלום ייכנס מנדרים (בלי כפילות). ממתינים עד שהוא מופיע
+        const found = r && S.payments.some(p => /^nd/.test(p.id) && !p.ignored && IDX.owner.get(p.id) === r && Math.abs(p.amount - x.amount) < 0.01 && p.date >= new Date(d.getTime() - 864e5));
+        if (found || (Date.now() - Date.parse(q.at)) > 7 * 864e5) done.push(q.id); else needNd = true;
+      }
+    } else if (q.kind === 'mail') {
+      if (r) comm('ivrm' + q.id, r.id, {at: x.at || '', kind: 'statement', mid: x.ok ? x.mid : undefined, channel: 'מייל', note: x.ok ? 'נשלח פירוט חשבון במייל מהטלפון · ' + (x.d || '') : '❌ שליחת פירוט במייל מהטלפון נכשלה: ' + (x.err || '')});
+      done.push(q.id);
+    } else if (q.kind === 'sms') {
+      if (r) comm('ivrs' + q.id, r.id, {at: x.at || '', channel: 'SMS', note: x.ok ? 'נשלחה הודעת SMS מהטלפון ל-' + x.to + ' · ' + (x.d || '') : '❌ שליחת SMS נכשלה: ' + (x.err || '')});
+      done.push(q.id);
+    } else done.push(q.id);
+  });
+  if (needNd && !_ndBusy) setTimeout(() => syncNedarim({silent: true}).then(() => saIvrSchedule(3000)), 500);
+  if (changed) log('📞 נכנסו פעולות מהמערכת הטלפונית');
+  done.changed = changed;
+  return done;
+}
+
+/* ─── חלון ההגדרות של הוועד ─── */
+async function saIvrOpen() {
+  const c = ivrCfg();
+  $('ivr2Body').innerHTML = '<div id="ivr2Status" class="alert alert-info small">⏳ טוען…</div>' +
+    '<div class="form-grid">' +
+      '<div class="form-row"><label>טלפונים של חברי הוועד (אחד בכל שורה)</label><textarea id="ivVaad" rows="3" dir="ltr" style="text-align:right">' + esc(c.vaad.join('\n')) + '</textarea></div>' +
+      '<div class="form-row"><label>קוד סודי לחברי הוועד (4–8 ספרות)</label><input id="ivPin" type="password" inputmode="numeric" maxlength="8" value="' + esc(c.pin) + '" autocomplete="new-password"><div class="hint">מבקשים אותו בכל כניסה לתפריט הוועד בטלפון.</div></div>' +
+      '<div class="form-row"><label>מספר מוסד בנדרים פלוס (לתשלום באשראי בטלפון)</label><input id="ivMosad" dir="ltr" maxlength="8" value="' + esc(c.mosad) + '"></div>' +
+      '<div class="form-row" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="ivPayOn"' + (c.payOn !== false ? ' checked' : '') + '> לאפשר לדיירים לשלם באשראי בטלפון</label>' +
+        '<label class="check"><input type="checkbox" id="ivMailOn"' + (c.mailOn !== false ? ' checked' : '') + '> לאפשר לדיירים לבקש פירוט למייל</label></div>' +
+    '</div>' +
+    '<div class="form-row" style="margin-top:8px"><label>📢 הודעה כתובה לדיירים (מוקראת בטלפון)</label><textarea id="ivAnn" rows="2" placeholder="למשל: ביום שלישי תהיה הפסקת מים בין 9 ל-11">' + esc(c.ann && c.ann.text || '') + '</textarea>' +
+      '<div class="hint">אפשר גם להקליט הודעה בקול מהטלפון (תפריט הוועד ← 8). ההודעה החדשה יותר היא שמושמעת.</div><div id="ivAnnRec" class="small"></div></div>' +
+    '<h3 class="sub" style="margin:14px 0 6px">📋 פעולות אחרונות מהטלפון</h3><div id="ivr2Log" class="small muted">⏳</div>';
+  openModal('ivr2Modal');
+  await saIvrSync(true);
+  saIvrRenderLog();
+}
+function saIvrRenderLog() {
+  const d = IVR.info; if (!d || !$('ivr2Status')) return;
+  const noPh = S.residents.filter(r => isActive(r) && ![r.phone, r.phone2].some(ivrPhone)).length;
+  $('ivr2Status').className = 'alert ' + (d.line ? 'alert-ok' : 'alert-warn') + ' small';
+  $('ivr2Status').innerHTML = d.line ? '📞 מספר הקו: <b dir="ltr">' + esc(d.line) + '</b> · קוד הוועד שלכם: <b>' + (d.code || '—') + '</b>' +
+      (d.snap_at ? '<br>הנתונים בטלפון עודכנו ' + dmy(new Date(d.snap_at)) + ' ' + new Date(d.snap_at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) : '') +
+      '<br>דייר שמתקשר מהטלפון הרשום אצלכם מזוהה אוטומטית. ממספר אחר — מקיש קוד ועד <b>' + (d.code || '') + '</b>, מספר דירה, ו-4 הספרות האחרונות של הטלפון הרשום.' +
+      (noPh ? '<br>⚠️ ל-' + noPh + ' דיירים פעילים אין טלפון רשום — הם לא יוכלו להיכנס.' : '') +
+      ' <button class="btn btn-ghost btn-xs" onclick="saIvrCopyNotice()">📋 העתק הודעה לדיירים</button>'
+    : 'מנהל המערכת עדיין לא חיבר את הקו הטלפוני. אפשר כבר עכשיו למלא את ההגדרות.';
+  const a = d.ann;
+  $('ivAnnRec').innerHTML = a && a.type === 'rec' ? '🎙 יש הודעה מוקלטת מהטלפון (' + dmy(new Date(a.at)) + ') <button class="btn btn-ghost btn-xs" onclick="saIvrClearRec()">🗑 מחק אותה</button>' : '';
+  const K = {cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
+  const L = d.recent || [];
+  $('ivr2Log').innerHTML = L.length ? '<table class="tbl"><tbody>' + L.map(q => { const x = q.data || {}, r = x.rid ? resById(x.rid) : null;
+    const what = q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
+      (r ? esc(r.apt + ' — ' + r.tenantName) + ' · ' : '') + (x.amount ? cur(x.amount) : '') + (q.kind === 'mail' || q.kind === 'sms' ? (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : '');
+    return '<tr><td style="white-space:nowrap">' + dmy(new Date(q.at)) + ' ' + new Date(q.at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + '</td><td>' + (K[q.kind] || esc(q.kind)) + '</td><td>' + what + '</td><td class="muted">' + (q.status === 'new' ? '⏳ ממתין' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
+    : 'עדיין לא בוצעו פעולות מהטלפון.';
+}
+function saIvrCopyNotice() {
+  const d = IVR.info || {};
+  copyText('📞 ' + (S.settings.orgName || 'ועד הבית') + ' — מערכת טלפונית\nחייגו ל-' + d.line + ' כדי לשמוע את מצב החשבון, לשלם בכרטיס אשראי, לשמוע את הוצאות הבניין והודעות הוועד.\n' +
+    'מתקשרים מהטלפון שרשום אצל הוועד — המערכת מזהה אתכם אוטומטית.\nמטלפון אחר: הקישו את קוד הוועד ' + d.code + ', את מספר הדירה, ואת 4 הספרות האחרונות של הטלפון הרשום.');
+}
+async function saIvrClearRec() { try { await saRpc('ivr_clear_ann', {p_org: SA.org.id}); toast('ההודעה המוקלטת נמחקה'); await saIvrSync(true); } catch (e) { toast('❌ ' + e.message, true); } }
+async function saIvrSave() {
+  const c = ivrCfg(), pin = $('ivPin').value.trim();
+  if (pin && !/^\d{4,8}$/.test(pin)) { toast('הקוד הסודי צריך להיות 4–8 ספרות', true); return; }
+  const vaad = $('ivVaad').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean), bad = vaad.filter(v => !ivrPhone(v));
+  if (bad.length) { toast('מספר טלפון לא תקין: ' + bad[0], true); return; }
+  if (vaad.length && !pin) { toast('הגדר קוד סודי לחברי הוועד — בלעדיו אי אפשר להיכנס לתפריט הוועד', true); return; }
+  const mosad = $('ivMosad').value.replace(/\D/g, '');
+  if ($('ivPayOn').checked && !mosad) toast('שים לב: בלי מספר מוסד בנדרים, אפשרות התשלום בטלפון לא תופיע', true);
+  const at = $('ivAnn').value.trim();
+  const ann = at ? (c.ann && c.ann.text === at ? c.ann : {text: at, at: new Date().toISOString()}) : null;
+  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, ann}));
+  save(); await saIvrSync(true); saIvrRenderLog(); toast('✅ ההגדרות נשמרו והנתונים בטלפון עודכנו');
+}
+
+/* ─── מסך המנהל: הקו המשותף ─── */
+async function saIvrAdmin() {
+  let c; try { c = await saRpc('admin_ivr_config'); } catch (e) { toast('❌ ' + e.message, true); return; }
+  if (!c.key) { c.key = makeToken() + makeToken(); try { await saRpc('admin_set_ivr_config', {p_line: null, p_key: c.key, p_token: null}); } catch (e) { toast('❌ ' + e.message, true); return; } }
+  const ini = 'type=api\napi_link=' + SBC.url + '/functions/v1/vaad-ivr\napi_add_0=key=' + c.key;
+  saDlg('📞 המערכת הטלפונית — קו משותף לכל הוועדים',
+    '<ol class="small" style="line-height:1.9;padding-inline-start:20px">' +
+    '<li>בממשק של <b>ימות המשיח</b>: פותחים שלוחה (למשל <b>1</b>) ומגדירים בה את ה-ext.ini הזה:</li></ol>' +
+    '<pre dir="ltr" style="background:#f4f4f4;padding:8px;border-radius:6px;font-size:.8rem;white-space:pre-wrap">' + esc(ini) + '</pre>' +
+    '<button class="btn btn-outline btn-sm" id="saIvrCopy">📋 העתק הגדרות שלוחה</button>' +
+    '<ol class="small" start="2" style="line-height:1.9;padding-inline-start:20px;margin-top:8px">' +
+    '<li>בשלוחה הראשית (ext.ini של הקו) מגדירים מעבר ישיר לשלוחה הזו, כדי שכל מי שמתקשר ייכנס ישר למערכת.</li>' +
+    '<li>לתשלום באשראי: צריך שבקו יהיה פעיל מודול <b>סליקת אשראי</b> של ימות. כל ועד מזין באתר שלו את מספר המוסד שלו בנדרים פלוס.</li></ol>' +
+    '<div class="form-grid">' + saFld('sdIvrLine', 'מספר הקו (מוצג לוועדים)', c.line, 'text', 'dir="ltr" placeholder="079-xxxxxxx"') +
+    '<div class="form-row"><label>טוקן של ימות לשליחת SMS (רשות) ' + (c.sms ? '✅ מוגדר' : '') + '</label><input id="sdIvrTok" type="password" dir="ltr" autocomplete="new-password" placeholder="' + (c.sms ? 'השאר ריק כדי לא לשנות' : 'מספר המערכת:סיסמה') + '"><div class="hint">אתה מקליד אותו כאן בעצמך. נשמר רק בשרת ולא מוצג שוב.' + (c.sms ? ' <a href="#" id="sdIvrTokDel">מחק טוקן</a>' : '') + '</div></div></div>' +
+    '<div class="small muted">שיחות ב-24 השעות האחרונות: ' + (c.calls_today || 0) + '</div>', '💾 שמור', async () => {
+      const tok = $('sdIvrTok').value.trim();
+      await saRpc('admin_set_ivr_config', {p_line: $('sdIvrLine').value.trim(), p_key: '', p_token: tok ? tok : null}); toast('✅ נשמר');
+    });
+  $('saIvrCopy').onclick = () => copyText(ini);
+  const del = $('sdIvrTokDel'); if (del) del.onclick = async e => { e.preventDefault(); await saRpc('admin_set_ivr_config', {p_line: null, p_key: '', p_token: ''}); toast('הטוקן נמחק'); saIvrAdmin(); };
+}
 
 /* ─── חיבור הקובץ לשרת (פעם אחת): מדביקים כתובת ומפתח ומורידים קובץ מוכן ─── */
 function saSetupScreen() {
