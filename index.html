@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612170925" data-app>
+<meta name="vaad-build" content="202612170932" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -239,6 +239,7 @@ body.tenant #tenantView{display:block}
   .modal-overlay{padding:6px}
 }
 @media print{header,.tab-bar,.actions,.controls-row{display:none!important}}
+.undo-imp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-top:10px;padding:10px 12px;border:1px solid #f3c6c0;background:#fff6f5;border-radius:10px;font-size:14px}
 </style>
 </head>
 <body class="locked saas">
@@ -649,6 +650,7 @@ body.tenant #tenantView{display:block}
             <button class="btn btn-ghost btn-sm" onclick="downloadContactsFile()" title="קובץ עם כל הדיירים והטלפונים הנוכחיים — מלא/תקן והעלה בחזרה">📋 קובץ פרטי קשר למילוי</button>
             <button class="btn btn-outline btn-sm" onclick="openAudit()">🔍 בדיקת נתונים</button>
           </div>
+          <div id="undoImportBox" data-dyn></div>
           <div id="uploadLog" class="log-area" data-dyn></div>
         </div>
 
@@ -1776,6 +1778,7 @@ function switchTab(t) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.toggle('active', el.id === 'tab-' + t));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   renderTab();
+  if ($('undoImportBox') && $('undoImportBox').closest('.tab-content.active')) renderUndoImport();
 }
 function renderTab() {
   ({summary: renderSummary, resident: renderResident, payments: renderPayments, debts: renderDebts,
@@ -3462,6 +3465,7 @@ function processImports() {
   if (_files.bank) parseBank(rowsOf(_files.bank), pays['בנק'], debits);
   if (_files.cash) parseCash(rowsOf(_files.cash), pays['מזומן']);
   const go = () => {
+    undoMark('ייבוא ' + Object.keys(_files).map(k => ({all: 'קובץ מלא', residents: 'דיירים', credit: 'אשראי', bank: 'בנק', cash: 'מזומן'})[k] || k).join(', '));
     if (newRes.length) {
       if (repRes) { S.residents = newRes; log('👥 רשימת הדיירים הוחלפה: ' + newRes.length); }
       else {
@@ -3495,10 +3499,36 @@ function processImports() {
     applyBankDebits(debits);
     Object.keys(_files).forEach(k => delete _files[k]);
     document.querySelectorAll('.upload-box').forEach(b => { b.classList.remove('done'); b.querySelector('.fname').textContent = ''; b.querySelector('input').value = ''; });
-    refresh(); toast('✅ הייבוא הסתיים');
+    refresh(); renderUndoImport(); toast('✅ הייבוא הסתיים — אם העלית קובץ לא נכון, אפשר לבטל עם הכפתור "↩️ ביטול הייבוא"');
   };
   if (repRes || repPay) askConfirm('אישור החלפה', (repRes ? 'רשימת הדיירים הקיימת <b>תימחק</b> ותוחלף בקובץ.<br>' : '') + (repPay ? 'התשלומים הקיימים מהמקורות שבקובץ <b>יימחקו</b> ויוחלפו.' : ''), go, 'כן, להחליף');
   else go();
+}
+/* ════════ ביטול ייבוא אחרון — שומרים צילום של הנתונים לפני כל ייבוא קובץ (במכשיר הזה, עד 14 יום) ════════ */
+const UNDO_FIELDS = ['residents', 'payments', 'expenses', 'bankPending', 'bankIgnored'];
+const undoKey = () => 'vaadUndoImport|' + (SAAS && typeof saasOrgId === 'function' ? saasOrgId() : 'local');
+function undoGet() { try { const u = JSON.parse(localStorage.getItem(undoKey()) || 'null'); if (u && Date.now() - new Date(u.at) < 14 * 864e5) return u; } catch (e) {} return null; }
+function undoMark(label) {
+  try {
+    const d = serialize(), snap = {}; UNDO_FIELDS.forEach(k => snap[k] = d[k]);
+    localStorage.setItem(undoKey(), JSON.stringify({at: new Date().toISOString(), label, data: snap, lastImport: S.settings.lastImport || null}));
+  } catch (e) { log('⚠️ לא ניתן לשמור גיבוי לביטול הייבוא (' + e.message + ')'); }
+}
+function renderUndoImport() {
+  const el = $('undoImportBox'); if (!el) return;
+  const u = undoGet();
+  el.innerHTML = u ? '<div class="undo-imp"><span>↩️ <b>' + esc(u.label) + '</b> · ' + new Date(u.at).toLocaleString('he-IL', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '</span><button class="btn btn-sm btn-danger-ghost" onclick="undoImport()">↩️ ביטול הייבוא — החזרת הנתונים למצב שלפניו</button></div>' : '';
+}
+function undoImport() {
+  const u = undoGet(); if (!u) { toast('אין ייבוא לביטול', true); renderUndoImport(); return; }
+  askConfirm('ביטול הייבוא', 'הנתונים (דיירים, תשלומים, הוצאות ותנועות בנק) יחזרו למצב שהיה <b>לפני ' + esc(u.label) + '</b> מתאריך ' + new Date(u.at).toLocaleString('he-IL') + '.<br><br>⚠️ שינויים בדיירים, בתשלומים ובהוצאות שנעשו <b>אחרי</b> הייבוא הזה יבוטלו גם הם.', () => {
+    const d = serialize(); UNDO_FIELDS.forEach(k => { if (u.data[k] !== undefined) d[k] = u.data[k]; });
+    applyData(d);
+    if (u.lastImport) S.settings.lastImport = u.lastImport; else delete S.settings.lastImport;
+    try { localStorage.removeItem(undoKey()); } catch (e) {}
+    refresh(); renderUndoImport();
+    log('↩️ ' + u.label + ' בוטל — הנתונים הוחזרו למצב שלפניו'); toast('↩️ הייבוא בוטל והנתונים הוחזרו');
+  }, '↩️ כן, לבטל את הייבוא');
 }
 /* ════════ עדכון טלפונים ומיילים מאקסל — רק פרטי קשר, בלי למחוק או להוסיף דיירים ════════ */
 function downloadContactsFile() {
@@ -3571,9 +3601,10 @@ function previewContacts(list) {
   openModal('contactsModal');
 }
 function applyContacts() {
+  undoMark('עדכון פרטי קשר מאקסל');
   _contactChanges.forEach(({r, ch}) => Object.assign(r, ch));
   const n = _contactChanges.length; _contactChanges = []; closeModal('contactsModal'); refresh();
-  log('📞 עודכנו פרטי קשר ל-' + n + ' דיירים'); toast('✅ עודכנו פרטי קשר ל-' + n + ' דיירים');
+  renderUndoImport(); log('📞 עודכנו פרטי קשר ל-' + n + ' דיירים'); toast('✅ עודכנו פרטי קשר ל-' + n + ' דיירים');
 }
 function downloadCashSample() {
   if (!window.XLSX) { toast('ספריית האקסל לא נטענה', true); return; }
