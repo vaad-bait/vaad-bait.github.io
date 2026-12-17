@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612170833" data-app>
+<meta name="vaad-build" content="202612170925" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -1280,8 +1280,12 @@ function toDate(v) {
 }
 function num(v) {
   if (typeof v === 'number') return v;
-  const n = parseFloat(String(v == null ? '' : v).replace(/[₪,\s]/g, ''));
-  return isNaN(n) ? NaN : n;
+  let t = String(v == null ? '' : v).replace(/[\u200e\u200f\u202a-\u202e\u00a0₪,\s]|ש"ח|NIS/g, '').replace(/[\u2212\u2013]/g, '-');
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }   // (123.45) = שלילי
+  if (/^[\d.]+-$/.test(t)) { neg = true; t = t.slice(0, -1); }   // 123.45- = שלילי (מינוס בסוף, נפוץ בבנקים)
+  const n = parseFloat(t);
+  return isNaN(n) ? NaN : (neg ? -n : n);
 }
 function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth() + n, d.getDate()); }
 function monthRanges(list) { // [i,i+1,i+2,i+5] → "01/2025–03/2025, 06/2025"
@@ -3379,14 +3383,21 @@ function parseCredit(rows, out) {
 }
 const REVERSAL_RE = /אין כיסוי|ביטול חיוב|החזר חיוב|חיוב שנדחה|הרשאה בוטלה/;
 function parseBank(rows, out, debits) {
-  const hi = findHeader(rows, ['תאריך', 'Date', 'date'], 10), h = (rows[hi] || []).map(v => String(v || '').trim());
+  // שורת הכותרת: הראשונה (עד שורה 60) שיש בה גם תאריך וגם עמודת סכום — כך שורות פתיחה כמו "תאריך הפקה" לא מבלבלות
+  const isDateH = v => /תאריך|^date|יום ערך/i.test(v), isAmtH = v => /זכות|חובה|זיכוי|חיוב|הפקד|משיכ|סכום|credit|debit|amount/i.test(v);
+  let hi = rows.slice(0, 60).findIndex(r => { const c = (r || []).map(v => String(v || '').trim()); return c.some(isDateH) && c.some(isAmtH) && c.filter(Boolean).length >= 3; });
+  if (hi < 0) hi = findHeader(rows, ['תאריך', 'Date', 'date'], 10);
+  const h = (rows[hi] || []).map(v => String(v || '').trim());
   const first = names => { for (const k of names) { const i = findCol(h, k); if (i >= 0) return i; } return -1; };
   const dC = first(['תאריך ערך', 'תאריך פעיל', 'תאריך', 'Date', 'date']);
-  const descC = first(['תאור פעולה', 'תאור', 'תיאור', 'פרטים', 'פירוט', 'Description', 'מסר']);
-  let amtC = first(['זכות', 'הפקדות', 'הכנסה', 'זיכוי', 'Credit', 'credit']);
-  let debC = first(['חובה', 'משיכות', 'Debit', 'debit']);
+  const descC = first(['תאור פעולה', 'תיאור הפעולה', 'תיאור התנועה', 'תאור', 'תיאור', 'סוג תנועה', 'סוג פעולה', 'הפעולה', 'פרטים', 'פירוט', 'Description', 'description', 'מסר']);
+  const notBal = k => { const i = h.findIndex(v => v.includes(k) && !/יתרה|יתרת/.test(v)); return i; }; // לא לבלבל עם "יתרה בזכות"
+  const firstNB = names => { for (const k of names) { const i = notBal(k); if (i >= 0) return i; } return -1; };
+  let amtC = firstNB(['זכות', 'הפקדות', 'הפקדה', 'הכנסה', 'זיכוי', 'Credit', 'credit']);
+  let debC = firstNB(['חובה', 'משיכות', 'משיכה', 'חיוב', 'Debit', 'debit']);
   if (debC === dC) debC = -1;
-  const signC = (amtC < 0 && debC < 0) ? findCol(h, 'סכום') : -1; // עמודת סכום אחת עם פלוס/מינוס
+  let signC = (amtC < 0 && debC < 0) ? firstNB(['סכום', 'Amount', 'amount']) : -1; // עמודת סכום אחת עם פלוס/מינוס
+  if (amtC >= 0 && amtC === debC) { signC = amtC; amtC = debC = -1; } // עמודה אחת "זכות/חובה" (דיסקונט, מרכנתיל)
   if (dC < 0) log('⚠️ בנק: לא זוהתה עמודת תאריך'); if (descC < 0) log('⚠️ בנק: לא זוהתה עמודת תיאור');
   if (amtC < 0 && signC < 0) log('⚠️ בנק: לא זוהתה עמודת "זכות" — לא יובאו תשלומים מהבנק');
   let n = 0, nd = 0, bad = 0;
