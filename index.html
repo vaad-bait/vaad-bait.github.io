@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612171724" data-app>
+<meta name="vaad-build" content="202612171732" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5327,6 +5327,10 @@ function ivrSnapshot() {
     let cats = Object.entries(byCat).filter(([, v]) => v > 0.5).map(([c, v]) => [c, r2(v / months)]).sort((a, b) => b[1] - a[1]);
     if (cats.length > 7) { const rest = cats.slice(6).reduce((s, x) => s + x[1], 0); cats = cats.slice(0, 6).concat([['שאר ההוצאות', r2(rest)]]); }
     Object.assign(fin, {stM: months, avgIn: r2(inSum / months), avgOut12: r2(outSum / months), cats}); }
+  // הצפי לשנה הבאה — בדיוק כמו במסך "צפי לשנה הבאה" ובדוח הנשלח (forecastData)
+  try { const X = forecastData(); let ex = X.exp.filter(e => Math.abs(e.val) > 0.5).map(e => [e.cat, r2(e.val)]);
+    if (ex.length > 8) { const rest = ex.slice(7).reduce((s, x) => s + x[1], 0); ex = ex.slice(0, 7).concat([['שאר ההוצאות', r2(rest)]]); }
+    fin.fc = {y: X.year, inc: r2(X.inc.val), exp: ex, tot: r2(X.expTot), net: r2(X.net), basis: X.inc.basis || ''}; } catch (e) {}
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
     updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
