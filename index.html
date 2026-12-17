@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612171732" data-app>
+<meta name="vaad-build" content="202612171744" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5284,7 +5284,8 @@ function saAdminEnter(id) { saLS.set('vaadLastOrg', id); if (_started) saReloadS
    האתר מכין "תמונת מצב" לטלפון (יתרות, חודשים, תשלומים, קופה, משימות) ומעדכן אותה אחרי כל שמירה.
    פעולות שנעשו בטלפון (מזומן, הוצאה, אשראי, מייל, SMS, משימה) נמשכות לכאן ונכנסות לנתונים.
    ════════════════════════════════════════════════════════════════ */
-const IVR_DEF = {vaadN: {}, bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null, vRetry: 2, vGap: 10, vLine: true};
+function ivFmOn(c, k) { const d = IVR_DEF.finMail, f = c.finMail || {}; return f[k] != null ? !!f[k] : d[k]; }
+const IVR_DEF = {vaadN: {}, bank: {}, pin: '', payOn: true, mailOn: true, finDetail: true, updOn: true, updAuto: false, mosad: '', vaad: [], ann: null, vRetry: 2, vGap: 10, vLine: true, finMail: {bal: true, avg: true, cats: true, fc: true, exp: false, link: true}};
 function ivrCfg() { let c = {}; try { c = JSON.parse(lsGet('ivrCfg', '{}')) || {}; } catch (e) {}
   c = Object.assign({}, IVR_DEF, c);
   if (!c.vaad.length) { try { const v = JSON.parse(lsGet('vaadPhones', '{}')); c.vaad = [v.p1, v.p2, v.p3].filter(Boolean); } catch (e) {} }
@@ -5332,7 +5333,7 @@ function ivrSnapshot() {
     if (ex.length > 8) { const rest = ex.slice(7).reduce((s, x) => s + x[1], 0); ex = ex.slice(0, 7).concat([['שאר ההוצאות', r2(rest)]]); }
     fin.fc = {y: X.year, inc: r2(X.inc.val), exp: ex, tot: r2(X.expTot), net: r2(X.net), basis: X.inc.basis || ''}; } catch (e) {}
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
-  const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
+  const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false, finMail: Object.fromEntries(Object.keys(IVR_DEF.finMail).map(k => [k, ivFmOn(cfg, k)])),
     updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
@@ -5479,6 +5480,14 @@ async function saIvrOpen() {
       '<div class="form-row"><label>מספר מוסד בנדרים פלוס (לתשלום באשראי בטלפון)</label><input id="ivMosad" dir="ltr" maxlength="8" value="' + esc(c.mosad) + '"></div>' +
       '<div class="form-row" style="justify-content:flex-end"><label class="check"><input type="checkbox" id="ivPayOn"' + (c.payOn !== false ? ' checked' : '') + '> לאפשר לדיירים לשלם באשראי בטלפון</label>' +
         '<label class="check"><input type="checkbox" id="ivMailOn"' + (c.mailOn !== false ? ' checked' : '') + '> לאפשר לדיירים לבקש פירוט למייל</label>' +
+        '<div style="flex-basis:100%;border:1px solid #d9e6dc;border-radius:8px;padding:8px 10px;margin:4px 0;background:#f7fbf6"><div class="small" style="font-weight:700;margin-bottom:4px">📧 מה יישלח לדייר שמבקש בטלפון פירוט הכנסות והוצאות במייל (מקש 4 ← 1):</div>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="bal"' + (ivFmOn(c, 'bal') ? ' checked' : '') + '> יתרת הקופה</label>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="avg"' + (ivFmOn(c, 'avg') ? ' checked' : '') + '> ממוצע הכנסות והוצאות לחודש (שנה אחרונה)</label>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="cats"' + (ivFmOn(c, 'cats') ? ' checked' : '') + '> הוצאות ממוצעות לפי סוג</label>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="fc"' + (ivFmOn(c, 'fc') ? ' checked' : '') + '> צפי לשנה הבאה (כמו במסך הצפי ובדוח)</label>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="exp"' + (ivFmOn(c, 'exp') ? ' checked' : '') + '> ההוצאות האחרונות (6 אחרונות)</label>' +
+          '<label class="check" style="margin-left:12px"><input type="checkbox" class="ivFm" data-k="link"' + (ivFmOn(c, 'link') ? ' checked' : '') + '> קישור לחשבון האישי של הדייר</label>' +
+          '<div class="hint">אם לא מסמנים כלום — האפשרות לא תוצע לדיירים בטלפון.</div></div>' +
         '<label class="check"><input type="checkbox" id="ivFinDetail"' + (c.finDetail !== false ? ' checked' : '') + '> להשמיע לדיירים הכנסות והוצאות של החודש האחרון</label>' +
         '<label class="check"><input type="checkbox" id="ivUpdOn"' + (c.updOn !== false ? ' checked' : '') + '> לאפשר לדיירים לעדכן טלפון / מייל / שם (בטלפון ובקישור האישי)</label>' +
         '<label class="check"><input type="checkbox" id="ivUpdAuto"' + (c.updAuto ? ' checked' : '') + '> לעדכן אוטומטית, בלי אישור שלי</label></div>' +
@@ -5539,7 +5548,7 @@ async function saIvrSave() {
   if ($('ivPayOn').checked && !mosad) toast('שים לב: בלי מספר מוסד בנדרים, אפשרות התשלום בטלפון לא תופיע', true);
   const at = $('ivAnn').value.trim();
   const ann = at ? (c.ann && c.ann.text === at ? c.ann : {text: at, at: new Date().toISOString()}) : null;
-  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), vaadN, mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, vRetry: +$('ivVRetry').value, vGap: +$('ivVGap').value, vLine: $('ivVLine').checked, ann}));
+  lsSet('ivrCfg', JSON.stringify({pin, vaad: vaad.map(ivrPhone), vaadN, mosad, payOn: $('ivPayOn').checked, mailOn: $('ivMailOn').checked, bank: {owner: $('ivBkOwner').value.trim(), bank: $('ivBkBank').value.trim(), branch: $('ivBkBranch').value.replace(/\D/g, ''), acc: $('ivBkAcc').value.replace(/[^\d-]/g, '')}, finDetail: $('ivFinDetail').checked, updOn: $('ivUpdOn').checked, updAuto: $('ivUpdAuto').checked, vRetry: +$('ivVRetry').value, vGap: +$('ivVGap').value, vLine: $('ivVLine').checked, finMail: Object.fromEntries([...document.querySelectorAll('.ivFm')].map(x => [x.dataset.k, x.checked])), ann}));
   save(); await saIvrSync(true); saIvrRenderLog(); toast('✅ ההגדרות נשמרו והנתונים בטלפון עודכנו');
 }
 
