@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612170801" data-app>
+<meta name="vaad-build" content="202612170809" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -65,7 +65,7 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .tbl td.num{text-align:left;font-weight:700;white-space:nowrap;direction:ltr}
 .tbl th.num{text-align:left}
 #emailSetupModal:not(.central) .em-central-only{display:none}
-#emailSetupModal.central .em-own,#emailSetupModal.central .modal-footer .em-own-btn{display:none}
+#emailSetupModal.central .em-own,#emailSetupModal.central .modal-footer .em-own-btn{display:none}body.saas #emailSetupModal.central .modal-footer .em-own-btn{display:none!important}
 .help-guide details{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface)}
 .help-guide summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.95rem;list-style-position:inside}
 .help-guide details[open] summary{border-bottom:1px solid var(--border);background:var(--surface2)}
@@ -1073,6 +1073,7 @@ body.tenant #tenantView{display:block}
       <div id="emTestResult" style="margin-top:10px" data-dyn></div>
     </div>
     <div class="modal-footer">
+      <button class="btn btn-ghost em-own-btn saasonly" onclick="useCentralMail()" style="margin-inline-end:auto">↩️ לשלוח מהמייל המרכזי</button>
       <button class="btn btn-outline em-own-btn" onclick="testEmailConnection()">🔌 בדוק חיבור</button>
       <button class="btn btn-outline em-own-btn" onclick="sendTestEmail()">📨 שלח מייל בדיקה אליי</button>
       <button class="btn btn-green" onclick="saveEmailSetup()">💾 שמור</button>
@@ -4007,7 +4008,7 @@ function renderGasCode() { $('gasCode').textContent = gasCode($('emSecret').valu
 function openEmailSetup() {
   const s = S.settings;
   if (!s.emailSecret) { s.emailSecret = makeToken() + makeToken(); lsSet('vaadSettings', JSON.stringify(s)); }
-  $('emUrl').value = s.emailUrl; $('emSecret').value = s.emailSecret; $('emFromName').value = s.emailFromName; $('emReplyTo').value = s.emailReplyTo; $('emFromEmail').value = s.emailFromEmail || '';
+  $('emUrl').value = s.emailUrl || s.emailUrlOff || ''; $('emSecret').value = s.emailSecret; $('emFromName').value = s.emailFromName; $('emReplyTo').value = s.emailReplyTo; $('emFromEmail').value = s.emailFromEmail || '';
   $('emTestResult').innerHTML = ''; renderGasCode();
   const central = SAAS && !ownScriptReady();
   $('emailSetupModal').classList.toggle('central', central);
@@ -4029,6 +4030,14 @@ function readEmailSetup() {
   if (s.emailFromEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.emailFromEmail)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">כתובת השולח אינה תקינה</div>'; return false; }
   if (s.emailUrl && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(s.emailUrl)) { $('emTestResult').innerHTML = '<div class="alert alert-warn">הכתובת צריכה להתחיל ב-https://script.google.com/macros/s/ ולהסתיים ב-/exec</div>'; return false; }
   return true;
+}
+/* מערכת לכמה ועדים: חזרה מסקריפט משלך לשליחה דרך המייל המרכזי */
+function useCentralMail() {
+  if (!SAAS) return;
+  askConfirm('↩️ שליחה מהמייל המרכזי', 'המיילים לדיירים יישלחו מהמייל המרכזי של המערכת (נספר במכסה היומית של הוועד), ולא מה-Gmail שלך.<br><b>שים לב:</b> הדוח הקבוע לחברי הוועד, תזכורות המשימות במייל ומשיכה מנדרים דרך גוגל עובדים רק עם סקריפט משלך — הם יפסיקו.<br><span class="muted">הסקריפט עצמו נשאר בחשבון שלך, ואפשר לחזור אליו בכל זמן.</span>', () => {
+    S.settings.emailUrlOff = S.settings.emailUrl || ''; S.settings.emailUrl = ''; lsSet('vaadSettings', JSON.stringify(S.settings)); save();
+    closeModal('emailSetupModal'); renderTab(); toast('✅ המיילים יישלחו מהמייל המרכזי');
+  }, 'כן, לעבור');
 }
 function saveEmailSetup() { if (!readEmailSetup()) return; save(); closeModal('emailSetupModal'); renderTab(); toast('✅ הגדרות המייל נשמרו'); if (ndReady()) startNedarimAutoSync(); }
 async function testEmailConnection() {
