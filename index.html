@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612161933" data-app>
+<meta name="vaad-build" content="202612170748" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5039,8 +5039,10 @@ function saAdminRender() {
   };
   const st = o => !o.active ? '<span class="sa-badge" style="background:#eee;color:#555">⛔ חסום</span>' : o.expired ? '<span class="sa-badge" style="background:#fdecea;color:#c0392b">פג תוקף</span>' : '<span class="sa-badge" style="background:#e8f5ee;color:#2d7a4f">פעיל</span>';
   const btn = (t, f, cls) => '<button class="btn ' + (cls || 'btn-ghost') + ' btn-xs" onclick="' + f + '">' + t + '</button>';
+  const mTot = L.reduce((a, o) => a + (o.mail_today || 0), 0), mLim = L.reduce((a, o) => a + (o.active && !o.expired ? (o.mail_limit == null ? 5 : o.mail_limit) : 0), 0);
   $('saAdm').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
-    '<div><h2 style="margin:0;color:#2c5f8a">🛠 ניהול מערכת — ועדי בתים</h2><div class="small muted">' + tot + ' ועדים · ' + act + ' פעילים' + (soon ? ' · <b style="color:#b9650f">' + soon + ' מסתיימים בשבועיים הקרובים</b>' : '') + '</div></div>' +
+    '<div><h2 style="margin:0;color:#2c5f8a">🛠 ניהול מערכת — ועדי בתים</h2><div class="small muted">' + tot + ' ועדים · ' + act + ' פעילים' + (soon ? ' · <b style="color:#b9650f">' + soon + ' מסתיימים בשבועיים הקרובים</b>' : '') + '</div>' +
+      '<div class="small" style="margin-top:3px">📧 מיילים היום מכל הוועדים: <b style="color:' + (mTot >= 80 ? '#c0392b' : '#2d7a4f') + '">' + mTot + '/95</b> <span class="muted">(Gmail מרשה 100 ביום; סך המכסות של הוועדים הפעילים: ' + mLim + ')</span></div></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('📞 מערכת טלפונית', 'saIvrAdmin()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
     '<div id="saDlg"></div>' +
@@ -5050,7 +5052,7 @@ function saAdminRender() {
           '<div>' + btn('➕ משתמש', "saAddUser('" + o.id + "')") + '</div></td>' +
         '<td>' + pd(o) + '<div style="margin-top:3px;white-space:nowrap">' + btn('+חודש', "saExtend('" + o.id + "',1)") + btn('+שנה', "saExtend('" + o.id + "',12)") + btn('📅', "saEditOrg('" + o.id + "')") + '</div></td>' +
         '<td>' + st(o) + '<div style="margin-top:3px">' + btn(o.active ? '⛔ חסום' : '✅ שחרר', "saToggleActive('" + o.id + "')") + '</div></td>' +
-        '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 60 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
+        '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 5 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
         '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="empty-state">עדיין אין ועדים. לחץ "➕ ועד חדש".</div>');
 }
@@ -5141,7 +5143,7 @@ async function saBackups(id) {
 }
 function saMailLimit(id) {
   const o = saOrgById(id); if (!o) return;
-  saDlg('📧 מכסת מיילים יומית — ' + esc(o.name), '<div class="form-grid">' + saFld('sdLimit', 'כמה מיילים ביום מותר לוועד הזה לשלוח דרך המייל המרכזי', o.mail_limit == null ? 60 : o.mail_limit, 'number', 'min="0" max="2000"') + '</div>' +
+  saDlg('📧 מכסת מיילים יומית — ' + esc(o.name), '<div class="form-grid">' + saFld('sdLimit', 'כמה מיילים ביום מותר לוועד הזה לשלוח דרך המייל המרכזי (ברירת מחדל 5; לכל הוועדים יחד יש תקרה של 95 ביום)', o.mail_limit == null ? 5 : o.mail_limit, 'number', 'min="0" max="2000"') + '</div>' +
     '<div class="small muted">בחשבון Gmail רגיל יש כ-100 נמענים ביום לכל הוועדים יחד. ועד שצריך יותר — עדיף שיחבר סקריפט משלו.</div>', '💾 שמור', () =>
     saRpc('admin_set_mail_limit', {p_org: id, p_limit: +$('sdLimit').value || 0}));
 }
