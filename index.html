@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612171418" data-app>
+<meta name="vaad-build" content="202612171724" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5318,6 +5318,15 @@ function ivrSnapshot() {
     in30reg: r2(r30), in30old: r2(o30), inYreg: r2(rY), inYold: r2(oY), monthFees: r2(monthFees), avgOut: r2(sum(exps, d => d >= d365 && d <= td) / 12), detail: cfg.finDetail !== false,
     exp: exps.filter(e => e.date <= td && e.amount > 0).sort((a, b) => b.date - a.date).slice(0, 6).map(e => [e.desc, r2(e.amount), ymd(e.date), e.cat || '']),
     debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
+  // ממוצעים לשנה האחרונה + צפי לשנה הבאה (לטלפון: "מצב הקופה")
+  { const first = [...pays, ...exps].filter(x => x.date <= td).reduce((m, x) => x.date < m ? x.date : m, td);
+    const months = Math.max(1, Math.min(12, Math.round((td - Math.max(first, d365)) / (30.44 * 864e5)) || 1));
+    const from = new Date(td.getTime() - months * 30.44 * 864e5), inR = x => x.date >= from && x.date <= td;
+    const inSum = r2(pays.filter(inR).reduce((s, x) => s + x.amount, 0)), outE = exps.filter(inR), outSum = r2(outE.reduce((s, x) => s + x.amount, 0));
+    const byCat = {}; outE.forEach(e => { const c = (e.cat || 'אחר').trim() || 'אחר'; byCat[c] = (byCat[c] || 0) + e.amount; });
+    let cats = Object.entries(byCat).filter(([, v]) => v > 0.5).map(([c, v]) => [c, r2(v / months)]).sort((a, b) => b[1] - a[1]);
+    if (cats.length > 7) { const rest = cats.slice(6).reduce((s, x) => s + x[1], 0); cats = cats.slice(0, 6).concat([['שאר ההוצאות', r2(rest)]]); }
+    Object.assign(fin, {stM: months, avgIn: r2(inSum / months), avgOut12: r2(outSum / months), cats}); }
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
     updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
