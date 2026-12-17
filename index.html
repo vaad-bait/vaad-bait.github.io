@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612170932" data-app>
+<meta name="vaad-build" content="202612171418" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5119,6 +5119,19 @@ async function saAdminLoad() {
   try { SA.adminView = await saRpc('admin_orgs'); } catch (e) { $('saAdm').innerHTML = '<div class="alert alert-bad">' + esc(e.message) + '</div><button class="btn btn-ghost" onclick="saAdminBack()">⬅ חזרה</button>'; return; }
   saAdminRender();
 }
+/* פניות מכירה מהטלפון (מתקשר חדש → 3) — נשמרות במערכת גם אם המייל לא הגיע */
+async function saLeadsLoad() {
+  const el = $('saLeads'); if (!el) return;
+  let L = []; try { L = await saRpc('admin_leads') || []; } catch (e) { el.innerHTML = ''; return; }
+  SA.leads = L; const open = L.filter(x => !x.done).length;
+  const ms = x => x.mail_status === 'sent' ? '<span style="color:#2d7a4f">✅ נשלח במייל</span>' : x.mail_status === 'pending' ? '<span class="muted">⏳ בשליחה</span>' : '<span style="color:#c0392b" title="' + esc(x.mail_status) + '">⚠️ המייל לא נשלח</span>';
+  const ph = p => p ? '<a href="tel:' + esc(p) + '" dir="ltr">' + esc(p) + '</a>' : '<span class="muted">—</span>';
+  el.innerHTML = '<details class="sa-leads"' + (open ? ' open' : '') + ' style="margin:0 0 12px;border:1px solid #d9e6dc;border-radius:10px;padding:8px 12px;background:#f7fbf6"><summary style="cursor:pointer;font-weight:700;color:#2c5f8a">📞 פניות מהטלפון (מתקשרים חדשים שהשאירו פרטים) · ' + (open ? '<span style="color:#c0392b">' + open + ' ממתינות לחזרה</span>' : 'אין פניות פתוחות') + '</summary>' +
+    (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl" style="margin-top:8px"><thead><tr><th>מתי</th><th>טלפון לחזרה</th><th>המספר שהתקשר</th><th>הקלטה בימות</th><th>מייל</th><th></th></tr></thead><tbody>' +
+      L.map(x => '<tr style="' + (x.done ? 'opacity:.55' : '') + '"><td>' + new Date(x.created_at).toLocaleString('he-IL', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '</td><td>' + ph(x.phone) + '</td><td>' + ph(x.caller) + '</td><td dir="ltr" class="small">' + esc(x.file || '') + '</td><td class="small">' + ms(x) + '</td><td><button class="btn btn-ghost btn-xs" onclick="saLeadDone(' + (+x.id) + ',' + (!x.done) + ')">' + (x.done ? '↩️ לא טופל' : '✔️ חזרתי אליו') + '</button></td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="small muted" style="margin-top:6px">עוד לא התקבלו פניות.</div>') + '</details>';
+}
+async function saLeadDone(id, done) { try { await saRpc('admin_lead_done', {p_id: id, p_done: done}); } catch (e) { toast('❌ ' + e.message, true); } saLeadsLoad(); }
 function saAdminRender() {
   const L = SA.adminView || [], td = toDate, now = today();
   const tot = L.length, act = L.filter(o => o.active && !o.expired).length, soon = L.filter(o => o.active && !o.expired && o.paid_until && (td(o.paid_until) - now) / 864e5 <= 14).length;
@@ -5135,7 +5148,7 @@ function saAdminRender() {
       '<div class="small" style="margin-top:3px">📧 מיילים היום מכל הוועדים: <b style="color:' + (mTot >= 80 ? '#c0392b' : '#2d7a4f') + '">' + mTot + '/95</b> <span class="muted">(Gmail מרשה 100 ביום; סך המכסות של הוועדים הפעילים: ' + mLim + ')</span></div></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('📞 מערכת טלפונית', 'saIvrAdmin()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
-    '<div id="saDlg"></div>' +
+    '<div id="saDlg"></div><div id="saLeads"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
       L.map(o => '<tr><td><b>' + esc(o.name) + '</b>' + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
         '<td>' + (o.members.length ? o.members.map(m => '<div style="white-space:nowrap">👤 <span dir="ltr">' + esc(m.username) + '</span> ' + btn('🔑', "saSetPass('" + m.user_id + "','" + esc(m.username) + "')") + btn('✕', "saDelUser('" + o.id + "','" + m.user_id + "','" + esc(m.username) + "')") + '</div>').join('') : '<span class="muted small">אין משתמשים</span>') +
@@ -5145,6 +5158,7 @@ function saAdminRender() {
         '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 5 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
         '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="empty-state">עדיין אין ועדים. לחץ "➕ ועד חדש".</div>');
+  saLeadsLoad();
 }
 const saOrgById = id => (SA.adminView || []).find(o => o.id === id);
 function saDlg(title, body, okTxt, onOk) {
