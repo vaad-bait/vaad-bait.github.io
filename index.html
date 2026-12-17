@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612170748" data-app>
+<meta name="vaad-build" content="202612170801" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5216,7 +5216,7 @@ function ivrSnapshot() {
     debtTot: r2(act.reduce((s, x) => s + x.d, 0)), debtN: act.length};
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false,
-    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+    updOn: cfg.updOn !== false, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
@@ -5229,11 +5229,12 @@ function saIvrInit() {
 /* מושך פעולות מהטלפון, מכניס אותן, ומעדכן את תמונת המצב בשרת */
 async function saIvrSync(force) {
   if (!SA.org || SA.readOnly || IVR.busy) return;
+  try { if (fixPhoneTaskTo()) { save(); refresh(); if (typeof vrSync === 'function') vrSync(true); } } catch (e) {}
   IVR.busy = true;
   try {
     const d = await saRpc('ivr_pull', {p_org: SA.org.id}); IVR.info = d;
     const done = d.new && d.new.length ? ivrApply(d.new) : [];
-    if (done.changed) { refresh(); return; } // קודם שומרים בענן; אחרי השמירה הסנכרון הבא יסמן אותן כ"נכנסו"
+    if (done.changed) { refresh(); if (IVR.needVr && typeof vrSync === 'function') { IVR.needVr = false; vrSync(true); } return; } // קודם שומרים בענן; אחרי השמירה הסנכרון הבא יסמן אותן כ"נכנסו"
     const {snap, phones} = ivrSnapshot();
     const h = await saSha(JSON.stringify(snap) + JSON.stringify(phones) + ymd(today()));
     if (force || done.length || h !== IVR.hash) {
@@ -5293,7 +5294,7 @@ function ivrApply(rows) {
       S.tasks = S.tasks || [];
       if (!S.tasks.some(t => t.id === 'ivt' + q.id)) { const o = vrOpts();
         S.tasks.push({id: 'ivt' + q.id, vk: x.key || '', title: (x.cat || 'משימה') + (x.rn ? ' — ' + x.rn : '') + (x.file ? ' 🎙' : ''), due: x.due || ymd(today()), rid: x.rid || null,
-          note: 'נוספה בטלפון' + (x.by ? ' (' + x.by + ')' : '') + (x.file ? ' · יש הקלטה — להאזנה: בטלפון, תפריט ועד ← 9' : ''), rec: x.file || '', to: o.remindTo ? [o.remindTo] : [], done: false, created: ymd(today())}); changed = true; }
+          note: 'נוספה בטלפון' + (x.by ? ' (' + x.by + ')' : '') + (x.file ? ' · יש הקלטה — להאזנה: בטלפון, תפריט ועד ← 9' : ''), rec: x.file || '', to: vaadEmails(), done: false, created: ymd(today())}); changed = true; IVR.needVr = true; }
       done.push(q.id);
     } else if (q.kind === 'keva') {
       if (r) comm('ivrk' + q.id, r.id, {at: x.at || '', channel: 'טלפון', note: '📅 הקים בטלפון הוראת קבע באשראי: ' + cur(x.amount) + ' לחודש'});
@@ -5395,7 +5396,7 @@ function saIvrRenderLog() {
   const K = {vstat: '📞 סטטוס שיחה', voice: '📞 הודעה קולית', tz: '🔔 צינתוק', task_new: '➕ משימה חדשה', keva: '📅 הוראת קבע', newres: '🆕 דייר חדש', upd: '✏️ עדכון פרטים', cash: '💵 מזומן', expense: '🧾 הוצאה', card: '💳 אשראי', task_done: '✅ משימה', mail: '✉️ מייל', sms: '💬 SMS', ann: '📢 הודעה', info: '⚠️'};
   const L = d.recent || [];
   $('ivr2Log').innerHTML = L.length ? '<table class="tbl"><tbody>' + L.map(q => { const x = q.data || {}, r = x.rid ? resById(x.rid) : null;
-    const what = q.kind === 'vstat' ? vStatTxt({st: x.st === 'UP' ? 'up' : x.st === 'LINE' ? 'line' : x.st === 'RETRY' ? 'sent' : x.st === 'DOWN' && (x.ms || 0) >= 6000 ? 'heard' : x.retry ? 'retry' : 'no', ms: x.ms, short: x.st === 'DOWN' ? (x.ms || 0) : null, tries: x.tries, max: x.max}) + ' · ' + esc((vlog().find(e => e.k === x.k) || {}).name || (vlog().find(e => e.k === x.k) || {}).ph || '') : q.kind === 'voice' ? esc(x.title || '') + ' · ' + (x.n || 0) + '/' + (x.phones || 0) + ' נשלחו' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'tz' ? (x.n || 0) + ' טלפונים' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'task_new' ? esc((x.cat || '') + (x.rn ? ' — ' + x.rn : '') + ' · עד ' + (x.due || '')) + (x.file ? ' 🎙' : '') : q.kind === 'newres' ? 'דירה ' + esc(x.apt || '') + ' · ' + esc(x.phone || '') + ' · ' + cur(x.amount) + ' לחודש' : q.kind === 'upd' ? (r || (x.token && S.residents.find(z => z.token === x.token)) ? esc(((r || S.residents.find(z => z.token === x.token)).apt) + ' — ') : '') + esc(updDesc(x)) : q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
+    const what = q.kind === 'vstat' ? vStatTxt({st: x.st === 'UP' ? 'up' : x.st === 'LINE' ? 'line' : x.st === 'RETRY' ? 'sent' : x.st === 'DOWN' && (x.ms || 0) >= 6000 ? 'heard' : x.retry ? 'retry' : 'no', ms: x.ms, short: x.st === 'DOWN' ? (x.ms || 0) : null, tries: x.tries, max: x.max}) + ' · ' + esc((vlog().find(e => e.k === x.k) || {}).name || (vlog().find(e => e.k === x.k) || {}).ph || '') : q.kind === 'voice' ? esc(x.title || '') + ' · ' + (x.n || 0) + '/' + (x.phones || 0) + ((x.calls || []).some(c => c.st === 'sched') ? ' תוזמנו' : ' נשלחו') + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'tz' ? (x.n || 0) + ' טלפונים' + (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : q.kind === 'task_new' ? esc((x.cat || '') + (x.rn ? ' — ' + x.rn : '') + ' · עד ' + (x.due || '')) + (x.file ? ' 🎙' : '') : q.kind === 'newres' ? 'דירה ' + esc(x.apt || '') + ' · ' + esc(x.phone || '') + ' · ' + cur(x.amount) + ' לחודש' : q.kind === 'upd' ? (r || (x.token && S.residents.find(z => z.token === x.token)) ? esc(((r || S.residents.find(z => z.token === x.token)).apt) + ' — ') : '') + esc(updDesc(x)) : q.kind === 'expense' ? cur(x.amount) + ' · ' + esc(x.cat || '') : q.kind === 'task_done' ? esc(x.title || '') : q.kind === 'ann' ? (x.del ? 'נמחקה' : 'הוקלטה הודעה חדשה') : q.kind === 'info' ? esc(x.msg || '') + ' (' + esc(x.phone || '') + ')' :
       (r ? esc(r.apt + ' — ' + r.tenantName) + ' · ' : '') + (x.amount ? cur(x.amount) : '') + (q.kind === 'mail' || q.kind === 'sms' ? (x.ok ? ' ✓' : ' ❌ ' + esc(x.err || '')) : '');
     return '<tr><td style="white-space:nowrap">' + dmy(new Date(q.at)) + ' ' + new Date(q.at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + '</td><td>' + (K[q.kind] || esc(q.kind)) + '</td><td>' + what + '</td><td class="muted">' + (q.status === 'new' ? '⏳ ממתין' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
     : 'עדיין לא בוצעו פעולות מהטלפון.';
@@ -5498,6 +5499,10 @@ async function saVoice(phones, text, title, extra) {
   if (vlogMerge({calls: d.calls || [], title, tk: (extra || {}).tk || '', date: ymd(today()), at: nowHM()})) { save(); refresh(); }
   return d.n;
 }
+/* מיילים של חברי הוועד (מכרטיס "דוח קבוע לוועד"), או מייל התזכורות */
+function vaadEmails() { const o = vrOpts(), L = (o.members || []).map(m => m.email).filter(e => /@/.test(e || '')); return [...new Set(L.length ? L : (o.remindTo ? [o.remindTo] : []))]; }
+/* משימות מהטלפון שנשמרו בלי נמען (באג קודם) — משייכים לחברי הוועד */
+function fixPhoneTaskTo() { const E = vaadEmails(); let n = 0; if (!E.length) return 0; (S.tasks || []).forEach(t => { if (/^ivt/.test(t.id) && !t.done && !(t.to && t.to.length)) { t.to = E.slice(); n++; } }); return n; }
 /* ─── מעקב הודעות קוליות: ענה / שמע / לא ענה ─── */
 function vlog() { try { return JSON.parse(lsGet('vlog', '[]')) || []; } catch (e) { return []; } }
 function vlogMerge(x, qid) {
@@ -5505,7 +5510,7 @@ function vlogMerge(x, qid) {
   (x.calls || []).forEach(c => {
     const e = L.find(z => z.k === c.k);
     if (e) { if (x.tk && !e.tk) { e.tk = x.tk; ch = true; } return; }
-    L.unshift({k: c.k, ph: c.ph, name: c.name || '', rid: c.rid || '', tk: c.tk || x.tk || '', title: x.title || '', date: x.date || ymd(today()), at: x.at || '', st: c.st || 'sent', err: c.err || '', max: c.max || 1, line: !!c.line, tries: 1}); ch = true;
+    L.unshift({k: c.k, ph: c.ph, name: c.name || '', rid: c.rid || '', tk: c.tk || x.tk || '', title: x.title || '', date: x.date || ymd(today()), at: x.at || '', st: c.st || 'sent', err: c.err || '', max: c.max || 1, line: !!c.line, tries: c.st === 'sched' ? 0 : 1, sat: c.at || ''}); ch = true;
     if (c.rid && resById(c.rid) && !S.comms.some(z => z.id === 'vc' + c.k)) S.comms.unshift({id: 'vc' + c.k, rid: c.rid, date: today(), at: x.at || '', channel: 'טלפון', result: 'למידע', note: '📞 הודעה קולית: ' + vStatTxt(L[0])});
   });
   if (ch) lsSet('vlog', JSON.stringify(L.slice(0, 300)));
@@ -5517,7 +5522,7 @@ function vlogStat(x) {
   if (e.st === 'heard' || e.st === 'line') { /* כבר שמע */ }
   else if (x.st === 'LINE') e.st = 'line';
   else if (x.st === 'UP') e.st = 'up';
-  else if (x.st === 'RETRY') e.st = x.ok === false ? 'retry' : 'sent';
+  else if (x.st === 'RETRY') e.st = x.ok === false ? (e.st === 'sched' ? 'fail' : 'retry') : 'sent';
   else if (x.st === 'DOWN' && (x.ms || 0) >= 6000) { e.st = 'heard'; e.ms = x.ms; }
   else { e.st = x.retry ? 'retry' : 'no'; if (x.st === 'DOWN') e.short = x.ms || 0; e.fr = x.fr || ''; }
   e.upd = (x.date ? dmy(toDate(x.date)) + ' ' : '') + (x.at || '');
@@ -5530,6 +5535,7 @@ function vStatTxt(e) {
   const tr = (e.max || 1) > 1 ? ' (חיוג ' + (e.tries || 1) + ' מתוך ' + e.max + ')' : '';
   const miss = e.short != null && e.short > 0 ? 'ענה וניתק מיד' : 'לא ענה';
   return e.st === 'heard' ? '✅ ענה ושמע (' + mmss(e.ms) + ' דק׳)' + tr : e.st === 'line' ? '✅ שמע את ההודעה כשהתקשר לקו' : e.st === 'up' ? '📞 ענה — בשיחה' + tr :
+    e.st === 'sched' ? '🕘 תישלח ב-' + (e.sat ? dmy(new Date(e.sat)) + ' ' + new Date(e.sat).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) : 'מועד שנקבע') :
     e.st === 'retry' ? '🔁 ' + miss + ' — יחייג שוב' + tr : e.st === 'no' ? '❌ ' + miss + tr + (e.line ? ' · ישמע את ההודעה כשיתקשר לקו' : '') : e.st === 'fail' ? '❌ לא נשלח' + (e.err ? ': ' + e.err : '') : '⏳ נשלח, עוד לא ענה' + tr;
 }
 function taskExtra(t) {
@@ -5560,7 +5566,8 @@ if (typeof openTaskModal === 'function') {
     const c = ivrCfg(), V = c.vaad.map(ivrPhone).filter(Boolean);
     el.innerHTML = V.length ? '<label class="check" style="margin:2px 0"><input type="checkbox" id="tkVAll" onchange="document.querySelectorAll(\'.tkVChk\').forEach(x=>x.checked=this.checked)"> <b>לכל חברי הוועד</b></label>' +
       V.map(p => '<label class="check" style="margin:2px 0"><input type="checkbox" class="tkVChk" value="' + p + '"> ' + esc((c.vaadN || {})[p] || 'חבר ועד') + ' <span class="small muted" dir="ltr">' + p + '</span></label>').join('') +
-      '<div class="hint">בשמירה תצא שיחה שמקריאה את המשימה (עולה יחידות בימות).</div>'
+      '<div style="margin-top:4px">מתי: <select id="tkVWhen"><option value="now">עכשיו, בשמירה</option><option value="due">ביום הביצוע, ב-9:00 בבוקר</option></select></div>' +
+      '<div class="hint">תצא שיחה שמקריאה את המשימה (עולה יחידות בימות).</div>'
       : '<div class="small muted">כדי לשלוח הודעה קולית: ⚙️ ← 📞 מערכת טלפונית ← רושמים שם וטלפון לכל חבר ועד.</div>';
   };
 }
@@ -5569,13 +5576,14 @@ if (typeof saveTask === 'function') {
   saveTask = function () {
     const phones = [...document.querySelectorAll('.tkVChk')].filter(x => x.checked).map(x => x.value);
     const title = ($('tkText').value || '').trim(), due = $('tkDue').value, rid = $('tkRes').value, note = ($('tkNote').value || '').trim();
-    const was = $('taskModal').classList.contains('hidden'), idB = $('tkId').value;
+    const was = $('taskModal').classList.contains('hidden'), idB = $('tkId').value, when = ($('tkVWhen') || {}).value || 'now';
     _stk.apply(this, arguments);
     const tk = idB || ((S.tasks || []).filter(t => t.title === title && !t.done).pop() || (S.tasks || [])[(S.tasks || []).length - 1] || {}).id || '';
     if (!phones.length || !title || !$('taskModal').classList.contains('hidden') || was) return;
     const r = rid ? resById(rid) : null, d = toDate(due);
     const text = 'הודעה מוועד הבית ' + (S.settings.orgName || '') + '. משימה לביצוע: ' + title + (r ? '. דייר: ' + r.tenantName + ', דירה ' + r.apt : '') + (d ? '. עד ' + d.getDate() + ' ' + ['בינואר','בפברואר','במרץ','באפריל','במאי','ביוני','ביולי','באוגוסט','בספטמבר','באוקטובר','בנובמבר','בדצמבר'][d.getMonth()] : '') + (note ? '. הערה: ' + note : '') + '.';
-    saVoice(phones, text, title, {tk}).then(n => toast('📞 הודעה קולית נשלחה ל-' + n + ' חברי ועד')).catch(e => toast('❌ הודעה קולית: ' + e.message, true));
+    const atD = when === 'due' && due ? new Date(due + 'T09:00:00') : null, sched = atD && atD.getTime() > Date.now() + 60000;
+    saVoice(phones, text, title, sched ? {tk, at: atD.toISOString()} : {tk}).then(n => toast(sched ? '🕘 ההודעה הקולית תישלח ב-' + dmy(atD) + ' ב-9:00 ל-' + n + ' חברי ועד' : '📞 הודעה קולית נשלחה ל-' + n + ' חברי ועד')).catch(e => toast('❌ הודעה קולית: ' + e.message, true));
   };
 }
 
