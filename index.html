@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612200746" data-app>
+<meta name="vaad-build" content="202612200755" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -386,6 +386,7 @@ body.tenant #tenantView{display:block}
 
     <!-- ═════ EMAIL ═════ -->
     <div class="tab-content" id="tab-email">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-outline" onclick="openNotices()">🖨️ מודעות מוכנות להדפסה לבניין</button></div>
       <div id="emailSetupState" data-dyn></div>
       <div class="controls-row">
         <div class="field-group"><label>למי לשלוח</label>
@@ -630,6 +631,10 @@ body.tenant #tenantView{display:block}
     <!-- ═════ SETTINGS ═════ -->
     <div class="tab-content" id="tab-settings">
       <div class="set-grid">
+        <div class="set-card" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><h3 style="margin:0">🖨️ מודעות לבניין</h3><div class="muted small">מודעות מוכנות לתלייה בלובי — מערכת הטלפון, תשלום דמי ועד, עדכון פרטים, או מודעה חופשית. עורכים, ומדפיסים או מורידים.</div></div>
+          <button class="btn btn-primary" onclick="openNotices()">🖨️ מודעות להדפסה</button>
+        </div>
         <div class="set-card" style="grid-column:1/-1">
           <h3>📂 ייבוא קבצים</h3>
           <div id="impSrcStatus" data-dyn></div>
@@ -760,6 +765,31 @@ body.tenant #tenantView{display:block}
 </div>
 
 <!-- ═════════ MODALS ═════════ -->
+<div class="modal-overlay hidden" id="noticeModal" data-app>
+  <div class="modal" style="max-width:980px">
+    <div class="modal-header"><h2>🖨️ מודעות מוכנות לבניין</h2><button class="modal-close" onclick="closeModal('noticeModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="flex:1 1 320px;min-width:280px">
+          <div class="form-row"><label>סוג המודעה</label><select id="ntKind" onchange="noticeFill()"></select></div>
+          <div class="form-row"><label>כותרת</label><input id="ntTitle" oninput="noticePreview()"></div>
+          <div class="form-row"><label>תוכן (כל שורה — שורה במודעה; שורה שמתחילה ב- • תהיה רשימה)</label><textarea id="ntBody" rows="11" oninput="noticePreview()"></textarea></div>
+          <div class="form-row"><label>שורה תחתונה (פרטי קשר)</label><input id="ntFoot" oninput="noticePreview()"></div>
+          <label class="check"><input type="checkbox" id="ntBig" checked onchange="noticePreview()"> להבליט את מספר הקו וקוד הבניין</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-primary" onclick="noticePrint()">🖨️ הדפסה</button>
+            <button class="btn btn-outline" onclick="noticeDownload()">⬇️ הורדת המודעה (קובץ)</button>
+          </div>
+          <div class="hint">טיפ: בחלון ההדפסה אפשר לבחור "שמירה כ-PDF" ולשלוח בוואטסאפ או במייל.</div>
+        </div>
+        <div style="flex:1 1 380px;min-width:300px">
+          <div class="small muted" style="margin-bottom:4px">תצוגה מקדימה (דף A4)</div>
+          <div style="border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#eee;height:560px"><iframe id="ntPrev" title="תצוגה מקדימה" style="width:794px;height:1123px;border:0;transform:scale(.495);transform-origin:top right;background:#fff"></iframe></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay hidden" id="residentModal" data-app>
   <div class="modal">
     <div class="modal-header"><h2 id="resModalTitle">עריכת דייר</h2><button class="modal-close" onclick="closeModal('residentModal')">✕</button></div>
@@ -3651,6 +3681,82 @@ function payBoxHtml(T, small) {
     (link ? '<div style="text-align:center;margin-top:' + (T.bank ? '10px' : '0') + '"><a href="' + esc(link) + '" target="_blank" style="background:#2d7a4f;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;font-weight:700;display:inline-block">💳 קישור לתשלום באשראי</a></div>' : '') + '</div>';
 }
 const payText = T => (T.bank ? 'פרטי תשלום: ' + T.bank + '\n' : '') + (/^https?:\/\//.test(T.payLink || '') ? 'קישור לתשלום באשראי: ' + T.payLink + '\n' : '');
+/* ════════ מודעות מוכנות לבניין להדפסה (לובי) ════════ */
+function noticeInfo() {
+  const T = getPdfTexts(), d = (typeof IVR !== 'undefined' && IVR.info) || {};
+  const cfg = (typeof ivrCfg === 'function') ? ivrCfg() : {};
+  return {T, name: S.settings.orgName || 'ועד הבית', fee: +S.settings.defaultFee || 0, code: d.code || '', line: d.line || '', pay: cfg.payOn !== false && !!cfg.mosad, upd: cfg.updOn !== false};
+}
+const NOTICE_KINDS = {
+  phone: {t: '📞 מערכת טלפונית לדיירים', need: 'phone', f: I => ({title: 'חדש בבניין: ועד הבית בטלפון!', body: [
+    'מעכשיו אפשר לשמוע את מצב החשבון של הדירה ואת מצב הקופה של הבניין — מכל טלפון, גם כשר, בלי אינטרנט.',
+    '', 'מה אפשר לעשות בטלפון:', '• לשמוע כמה שילמתם, ומה היתרה לתשלום', '• לשמוע אילו חודשים עוד לא שולמו',
+    ...(I.pay ? ['• לשלם באשראי, או להקים הוראת קבע'] : []), '• לשמוע את מצב הקופה, ההכנסות וההוצאות, והצפי לשנה הבאה',
+    '• לקבל את פירוט החשבון למייל', ...(I.upd ? ['• לעדכן מספר טלפון ופרטים אחרים'] : []),
+    '', 'מתקשרים מהטלפון שרשום אצל הוועד? המערכת מזהה אתכם אוטומטית.', 'מתקשרים ממספר אחר? מקישים את קוד הבניין ואת מספר הדירה.'].join('\n')})},
+  pay: {t: '💰 תשלום דמי ועד הבית', f: I => ({title: 'תזכורת: דמי ועד הבית', body: [
+    I.fee ? 'דמי ועד הבית: ' + I.fee.toLocaleString('he-IL') + ' ₪ לחודש לכל דירה.' : 'דמי ועד הבית משולמים מדי חודש.',
+    'דמי הוועד מממנים את הניקיון, החשמל, המעלית והתיקונים בבניין — תודה לכל מי שמשלם בזמן!', '', 'איך משלמים:',
+    ...(I.T.bank ? ['• העברה בנקאית: ' + I.T.bank] : []), ...(/^https?:\/\//.test(I.T.payLink || '') ? ['• באשראי, בקישור: ' + I.T.payLink] : []),
+    ...(I.line && I.pay ? ['• בטלפון — באשראי או בהוראת קבע (מספר הקו למטה)'] : []), '• במזומן — לחברי הוועד',
+    '', 'רוצים לדעת מה מצב החשבון שלכם?' + (I.line ? ' חייגו לקו של הוועד.' : ' פנו לוועד הבית.')].join('\n')})},
+  upd: {t: '✏️ עדכון טלפון ומייל', f: I => ({title: 'עדכנו את פרטי הקשר שלכם', body: [
+    'כדי שתקבלו עדכונים, פירוט חשבון ותזכורות — חשוב שהטלפון והמייל שלכם יהיו מעודכנים אצל הוועד.', '',
+    ...(I.line ? ['איך מעדכנים בטלפון:', '• חייגו לקו של הוועד (המספר למטה)', ...(I.upd ? ['• לעדכון מספר טלפון — מקישים 8'] : []), '• לשמיעת המייל הרשום, או להקלטת מייל חדש — מקישים 9', ''] : []),
+    'אפשר גם לעדכן ישירות אצל חברי הוועד.'].join('\n')})},
+  link: {t: '🔗 החשבון האישי באתר', f: I => ({title: 'החשבון האישי שלכם — תמיד מעודכן', body: [
+    'לכל דירה יש קישור אישי, שבו רואים בכל רגע:', '• כמה שולם ובאילו תאריכים', '• את היתרה לתשלום, חודש אחר חודש', '• את פרטי התשלום',
+    '', 'את הקישור האישי שולחים לכם במייל או ב-SMS.', 'לא קיבלתם? פנו לוועד הבית ונשלח שוב.', ...(I.line ? ['', 'אפשר לשמוע את מצב החשבון גם בטלפון.'] : [])].join('\n')})},
+  free: {t: '📝 מודעה חופשית', f: I => ({title: 'הודעה לדיירי הבניין', body: 'דיירים יקרים,\n\n'})}
+};
+function openNotices() {
+  const I = noticeInfo(), sel = $('ntKind');
+  sel.innerHTML = Object.entries(NOTICE_KINDS).filter(([, k]) => k.need !== 'phone' || (I.code && I.line)).map(([id, k]) => '<option value="' + id + '">' + k.t + '</option>').join('');
+  noticeFill(); openModal('noticeModal');
+}
+function noticeFill() {
+  const I = noticeInfo(), k = NOTICE_KINDS[$('ntKind').value] || NOTICE_KINDS.free, v = k.f(I);
+  $('ntTitle').value = v.title; $('ntBody').value = v.body;
+  $('ntFoot').value = (I.T.contact || '').split('\n').filter(Boolean).join(' · ') ? 'לשאלות: ' + I.T.contact.split('\n').filter(Boolean).join(' · ') : 'בברכה, ' + I.name;
+  $('ntBig').checked = !!(I.line && $('ntKind').value !== 'free');
+  $('ntBig').parentNode.style.display = I.line ? '' : 'none';
+  noticePreview();
+}
+function noticeHtml() {
+  const I = noticeInfo(), lines = $('ntBody').value.split('\n');
+  let body = '', inList = false;
+  lines.forEach(l => {
+    const t = l.trim(), li = /^[•\-*]\s*/.test(t);
+    if (li && !inList) { body += '<ul>'; inList = true; }
+    if (!li && inList) { body += '</ul>'; inList = false; }
+    if (li) body += '<li>' + esc(t.replace(/^[•\-*]\s*/, '')) + '</li>';
+    else body += t ? '<p>' + esc(t) + '</p>' : '<div class="gap"></div>';
+  });
+  if (inList) body += '</ul>';
+  const lineF = String(I.line).replace(/^(0[2-9])(\d{7})$/, '$1-$2').replace(/^(07\d|05\d)(\d{7})$/, '$1-$2');
+  const big = $('ntBig').checked && I.line ? '<div class="big"><div><div class="lbl">חייגו</div><div class="num">' + esc(lineF) + '</div></div>' + (I.code ? '<div><div class="lbl">קוד הבניין</div><div class="num code">' + esc(String(I.code)) + '</div></div>' : '') + '</div>' : '';
+  return '<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>' + esc($('ntTitle').value) + '</title><style>' +
+    '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,"Segoe UI",sans-serif;color:#1a1a18;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.page{min-height:269mm;border:3px solid #0E3B33;border-radius:18px;padding:16mm 14mm 12mm;display:flex;flex-direction:column}' +
+    '.org{font-size:18pt;color:#5E8F1F;font-weight:700;text-align:center;margin-bottom:4mm}h1{font-size:34pt;line-height:1.15;text-align:center;margin:0 0 8mm;color:#0E3B33}' +
+    'p{font-size:17pt;line-height:1.5;margin:0 0 2.5mm}ul{margin:1mm 0 3mm;padding-right:9mm}li{font-size:17pt;line-height:1.5;margin-bottom:1.5mm}.gap{height:5mm}' +
+    '.big{display:flex;justify-content:center;gap:10mm;margin:8mm 0 4mm;flex-wrap:wrap}.big>div{background:#F3F8F1;border:2px solid #5E8F1F;border-radius:14px;padding:4mm 9mm;text-align:center}' +
+    '.lbl{font-size:14pt;color:#555}.num{font-size:34pt;font-weight:900;color:#0E3B33;direction:ltr;letter-spacing:1px}.num.code{letter-spacing:8px;background:#C6E86B;border-radius:10px;padding:0 6mm}' +
+    '.foot{margin-top:auto;padding-top:6mm;border-top:1px solid #cfd8cf;text-align:center;font-size:14pt;color:#444}</style></head><body><div class="page">' +
+    '<div class="org">' + esc(I.name) + '</div><h1>' + esc($('ntTitle').value) + '</h1>' + body + big +
+    '<div class="foot">' + esc($('ntFoot').value) + '</div></div></body></html>';
+}
+function noticePreview() { const f = $('ntPrev'); if (f) f.srcdoc = noticeHtml(); }
+function noticePrint() {
+  const w = window.open('', '_blank'); if (!w) { toast('הדפדפן חסם חלון חדש — אפשר להוריד את המודעה ולהדפיס אותה', true); return; }
+  w.document.open(); w.document.write(noticeHtml()); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400);
+}
+function noticeDownload() {
+  const name = ($('ntTitle').value || 'מודעה').replace(/[\\/:*?"<>|]/g, '').slice(0, 50).trim() || 'מודעה';
+  const blob = new Blob([noticeHtml()], {type: 'text/html;charset=utf-8'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name + '.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('⬇️ המודעה הורדה — פותחים את הקובץ ומדפיסים (או שומרים כ-PDF)');
+}
 function getPdfTexts() {
   return {
     title: lsGet('pdfTitleText', '') || 'פירוט תשלומי ועד בית',
