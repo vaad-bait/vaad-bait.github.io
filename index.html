@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612171744" data-app>
+<meta name="vaad-build" content="202612200716" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -4969,6 +4969,11 @@ function saBanner() {
 }
 
 /* ─── שמירה בענן ─── */
+function saCodeChip(code) {
+  let el = $('saCodeChip'); const t = $('hdrTitle'); if (!t) return;
+  if (!el) { el = document.createElement('div'); el.id = 'saCodeChip'; t.parentNode.insertBefore(el, t.nextSibling); }
+  el.innerHTML = code ? '<span title="דייר שמתקשר ממספר שלא רשום מקיש את הקוד הזה" style="display:inline-flex;align-items:center;gap:8px;margin-top:4px;background:#C6E86B;color:#0E3B33;border-radius:999px;padding:3px 14px;font-weight:700">📞 קוד הוועד בטלפון: <span dir="ltr" style="font-size:1.35em;font-weight:900;letter-spacing:3px">' + esc(String(code)) + '</span></span>' : '';
+}
 function saBadge(t) { const b = $('savedBadge'); if (b) b.textContent = t; }
 function saasSchedule() {
   if (!SA.org) return;
@@ -5116,6 +5121,7 @@ function saShowAdmin() {
 }
 function saAdminBack() { if (_started) { document.body.classList.remove('locked'); $('saasScreen').innerHTML = ''; } else saShowOrgs(); }
 async function saAdminLoad() {
+  try { SA.codes = await saRpc('admin_org_codes'); } catch (e) { SA.codes = SA.codes || {}; }
   try { SA.adminView = await saRpc('admin_orgs'); } catch (e) { $('saAdm').innerHTML = '<div class="alert alert-bad">' + esc(e.message) + '</div><button class="btn btn-ghost" onclick="saAdminBack()">⬅ חזרה</button>'; return; }
   saAdminRender();
 }
@@ -5150,13 +5156,13 @@ function saAdminRender() {
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
     '<div id="saDlg"></div><div id="saLeads"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
-      L.map(o => '<tr><td><b>' + esc(o.name) + '</b>' + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
+      L.map(o => '<tr><td>' + ((SA.codes || {})[o.id] ? '<div style="float:left;text-align:center;margin-right:8px"><div title="קוד הוועד בטלפון" style="font-size:20px;font-weight:900;letter-spacing:2px;color:#0E3B33;background:#C6E86B;border-radius:8px;padding:2px 10px" dir="ltr">' + (SA.codes || {})[o.id] + '</div>' + btn('🔢 שנה', "saChangeCode('" + o.id + "')") + '</div>' : '') + '<b>' + esc(o.name) + '</b>' + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
         '<td>' + (o.members.length ? o.members.map(m => '<div style="white-space:nowrap">👤 <span dir="ltr">' + esc(m.username) + '</span> ' + btn('🔑', "saSetPass('" + m.user_id + "','" + esc(m.username) + "')") + btn('✕', "saDelUser('" + o.id + "','" + m.user_id + "','" + esc(m.username) + "')") + '</div>').join('') : '<span class="muted small">אין משתמשים</span>') +
           '<div>' + btn('➕ משתמש', "saAddUser('" + o.id + "')") + '</div></td>' +
         '<td>' + pd(o) + '<div style="margin-top:3px;white-space:nowrap">' + btn('+חודש', "saExtend('" + o.id + "',1)") + btn('+שנה', "saExtend('" + o.id + "',12)") + btn('📅', "saEditOrg('" + o.id + "')") + '</div></td>' +
         '<td>' + st(o) + '<div style="margin-top:3px">' + btn(o.active ? '⛔ חסום' : '✅ שחרר', "saToggleActive('" + o.id + "')") + '</div></td>' +
         '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 5 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
-        '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
+        '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + btn('📧 שלח פרטים', "saSendDetails('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="empty-state">עדיין אין ועדים. לחץ "➕ ועד חדש".</div>');
   saLeadsLoad();
 }
@@ -5179,17 +5185,75 @@ function saNewOrg() {
   saDlg('➕ ועד חדש', '<div class="form-grid">' + saFld('sdName', 'שם הוועד', '', 'text', 'placeholder="ועד בית הרצל 12 בני ברק"') +
     saFld('sdUntil', 'מנוי בתוקף עד', ymd(saAddMonths(today(), 12)), 'date') +
     saFld('sdUser', 'שם משתמש לכניסה (באנגלית)', '', 'text', 'dir="ltr" placeholder="herzl12"') + saFld('sdPass', 'סיסמה ראשונית', saGenPass(), 'text', 'dir="ltr"') +
+    saFld('sdEmail', '📧 מייל של הוועד — יקבל את כל הפרטים', '', 'email', 'dir="ltr" placeholder="vaad@gmail.com"') +
     '<div class="form-row full"><label>הערות (טלפון, איש קשר, מחיר…)</label><textarea id="sdNotes" rows="2"></textarea></div></div>' +
-    '<div class="small muted">רשום לעצמך את שם המשתמש והסיסמה ומסור אותם לוועד. הם יוכלו לשנות את הסיסמה אחרי הכניסה.</div>', '💾 צור ועד', async () => {
+    '<div class="small muted">אם רשמת מייל — הוועד יקבל מייל עם כתובת האתר, שם המשתמש והסיסמה, קוד הוועד ומספר הקו, והוראות איך מתחילים. קוד הוועד נקבע אוטומטית (מספר קל לזכירה, כמו 2020).</div>', '💾 צור ועד', async () => {
     const name = $('sdName').value.trim(), u = $('sdUser').value.trim(), p = $('sdPass').value;
     if (!name) throw new Error('חסר שם ועד');
     if (u && p.length < 6) throw new Error('סיסמה — לפחות 6 תווים');
-    const id = await saRpc('admin_upsert_org', {p_id: null, p_name: name, p_paid_until: $('sdUntil').value || null, p_active: true, p_notes: $('sdNotes').value});
+    const mail = $('sdEmail').value.trim();
+    if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error('כתובת המייל לא תקינה');
+    const notes = $('sdNotes').value + (mail && !$('sdNotes').value.includes(mail) ? ($('sdNotes').value ? '\n' : '') + 'מייל: ' + mail : '');
+    const id = await saRpc('admin_upsert_org', {p_id: null, p_name: name, p_paid_until: $('sdUntil').value || null, p_active: true, p_notes: notes});
     if (u) {
       try { await saFn({action: 'createUser', orgId: id, username: u, password: p}); }
       catch (e) { toast('⚠️ הוועד "' + name + '" נוצר, אבל המשתמש לא: ' + e.message + ' — אפשר להוסיף משתמש מהטבלה (➕ משתמש).', true); return; }
     }
-    toast('✅ הוועד "' + name + '" נוצר' + (u ? ' · משתמש: ' + u : ''));
+    let sent = '';
+    if (mail) { try { await saSendWelcome(id, name, mail, u, u ? p : '', $('sdUntil').value); sent = ' · 📧 הפרטים נשלחו ל-' + mail; } catch (e) { sent = ' · ⚠️ המייל לא נשלח: ' + e.message; } }
+    toast('✅ הוועד "' + name + '" נוצר' + (u ? ' · משתמש: ' + u : '') + sent, sent.includes('⚠️'));
+  });
+}
+/* ════════ מייל "ברוכים הבאים" לוועד חדש: אתר, משתמש וסיסמה, קוד ועד, קו טלפון, איך מתחילים ════════ */
+async function saSendWelcome(orgId, name, to, user, pass, until) {
+  let code = '', line = '';
+  try { code = (await saRpc('admin_org_codes'))[orgId] || ''; } catch (e) {}
+  try { line = (await saRpc('admin_ivr_config')).line || ''; } catch (e) {}
+  const lineF = String(line).replace(/^(0[2-9])(\d{7})$/, '$1-$2').replace(/^(07\d|05\d)(\d{7})$/, '$1-$2');
+  const site = location.origin + location.pathname.replace(/index\.html$/, '');
+  const row = (k, v) => '<tr><td style="padding:8px 12px;color:#555;white-space:nowrap">' + k + '</td><td style="padding:8px 12px;font-weight:bold" dir="auto">' + v + '</td></tr>';
+  const html = '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#222;line-height:1.6">' +
+    '<div style="background:#0E3B33;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0"><div style="font-size:22px;font-weight:bold">ברוכים הבאים לוועד חכם</div><div style="opacity:.85">' + esc(name) + '</div></div>' +
+    '<div style="border:1px solid #d3e2d5;border-top:0;border-radius:0 0 12px 12px;padding:18px 22px">' +
+    '<p>שלום,<br>הוועד <b>' + esc(name) + '</b> נפתח במערכת. אלה כל הפרטים שצריך כדי להתחיל:</p>' +
+    (code ? '<div style="text-align:center;margin:16px 0;padding:14px;background:#F3F8F1;border:2px solid #5E8F1F;border-radius:12px"><div style="color:#555">קוד הוועד שלכם</div><div style="font-size:40px;font-weight:900;letter-spacing:6px;color:#0E3B33" dir="ltr">' + code + '</div>' +
+      (lineF ? '<div style="color:#555">קו הטלפון: <b dir="ltr">' + esc(lineF) + '</b></div>' : '') + '</div>' : '') +
+    '<table style="border-collapse:collapse;width:100%;background:#fafafa;border-radius:8px">' +
+    row('🌐 כתובת האתר', '<a href="' + esc(site) + '" style="color:#0E3B33">' + esc(site) + '</a>') +
+    (user ? row('👤 שם משתמש', '<span dir="ltr">' + esc(user) + '</span>') : '') +
+    (pass ? row('🔑 סיסמה ראשונית', '<span dir="ltr">' + esc(pass) + '</span>') : (user ? row('🔑 סיסמה', 'נמסרה לכם בנפרד') : '')) +
+    (until ? row('📅 המנוי בתוקף עד', esc(dmy(new Date(until)))) : '') + '</table>' +
+    (pass ? '<p style="font-size:13px;color:#777">מומלץ לשנות את הסיסמה אחרי הכניסה הראשונה (בהגדרות).</p>' : '') +
+    '<h3 style="color:#0E3B33;margin-bottom:4px">איך מתחילים</h3><ol style="margin-top:4px;padding-right:20px">' +
+    '<li>נכנסים לאתר עם שם המשתמש והסיסמה.</li>' +
+    '<li>בלשונית <b>🏠 דירות</b> מוסיפים את הדיירים (או מייבאים מאקסל בלשונית <b>⚙️ ייבוא והגדרות</b>), עם דמי הוועד, טלפון ומייל לכל דירה.</li>' +
+    '<li>ב<b>⚙️ ייבוא והגדרות ← 📞 מערכת טלפונית</b> רושמים את הטלפונים של חברי הוועד ובוחרים קוד סודי לוועד.</li>' +
+    '<li>מעדכנים את הדיירים בקוד הוועד ובמספר הקו — דייר שמתקשר מהטלפון הרשום מזוהה אוטומטית, וממספר אחר מקיש את קוד הוועד ומספר דירה.</li>' +
+    '<li>מדריך מלא וברור נמצא באתר בלשונית <b>❓ מדריך</b>.</li></ol>' +
+    '<p>בהצלחה!<br>ועד חכם</p></div></div>';
+  const text = 'ברוכים הבאים לוועד חכם — ' + name + '\nאתר: ' + site + (user ? '\nשם משתמש: ' + user : '') + (pass ? '\nסיסמה: ' + pass : '') + (code ? '\nקוד הוועד: ' + code : '') + (lineF ? '\nקו הטלפון: ' + lineF : '');
+  const replyTo = (SA.sess && SA.sess.user && SA.sess.user.email && !/@vaad\.user$/.test(SA.sess.user.email)) ? SA.sess.user.email : '';
+  await saMailFn({orgId, to, subject: 'ברוכים הבאים לוועד חכם — פרטי הכניסה של ' + name, html, text, fromName: 'ועד חכם', replyTo});
+}
+function saSendDetails(id) {
+  const o = (SA.adminView || []).find(x => x.id === id); if (!o) return;
+  const m0 = ((o.notes || '').match(/[^@\s:]+@[^@\s]+\.[^@\s]+/) || [''])[0], mem = o.members[0];
+  saDlg('📧 שליחת פרטי הכניסה ל-' + esc(o.name), '<div class="form-grid">' + saFld('sdEmail', 'מייל של הוועד', m0, 'email', 'dir="ltr"') +
+    (mem ? '<div class="form-row full"><label class="check"><input type="checkbox" id="sdNewPass"> ליצור סיסמה חדשה ל-<span dir="ltr">' + esc(mem.username) + '</span> ולשלוח אותה במייל</label></div>' : '') + '</div>' +
+    '<div class="small muted">יישלחו: כתובת האתר, שם המשתמש, קוד הוועד ומספר הקו, והוראות איך מתחילים. הסיסמה הנוכחית לא ידועה למערכת — אם לא תסמן סיסמה חדשה, יירשם "נמסרה לכם בנפרד".</div>', '📧 שלח', async () => {
+    const to = $('sdEmail').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error('כתובת המייל לא תקינה');
+    let pass = '';
+    if (mem && $('sdNewPass') && $('sdNewPass').checked) { pass = saGenPass(); await saFn({action: 'setPassword', userId: mem.user_id, password: pass}); }
+    await saSendWelcome(o.id, o.name, to, mem ? mem.username : '', pass, o.paid_until || '');
+    toast('✅ הפרטים נשלחו ל-' + to + (pass ? ' (עם סיסמה חדשה)' : ''));
+  });
+}
+async function saChangeCode(id) {
+  const o = (SA.adminView || []).find(x => x.id === id); const cur = (SA.codes || {})[id] || '';
+  saDlg('🔢 קוד הוועד של ' + esc(o ? o.name : ''), '<div class="form-grid">' + saFld('sdCode', 'קוד חדש (4 ספרות) — ריק = מספר קל אוטומטי', '', 'text', 'dir="ltr" inputmode="numeric" maxlength="4" placeholder="' + esc(cur) + '"') + '</div>' +
+    '<div class="small" style="color:#c0392b">⚠️ דיירים שכבר מכירים את הקוד הנוכחי (' + esc(cur || '—') + ') יצטרכו את הקוד החדש. דייר שמתקשר מהטלפון הרשום — מזוהה בלי קוד, ולא מושפע.</div>', '💾 החלף קוד', async () => {
+    const v = $('sdCode').value.replace(/\D/g, ''); if (v && v.length !== 4) throw new Error('הקוד חייב להיות 4 ספרות');
+    const c = await saRpc('admin_set_ivr_code', {p_org: id, p_code: v ? +v : null}); toast('✅ קוד הוועד החדש: ' + c);
   });
 }
 function saEditOrg(id) {
@@ -5340,6 +5404,7 @@ function ivrSnapshot() {
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
 function saIvrSchedule(ms) { clearTimeout(IVR.timer); IVR.timer = setTimeout(saIvrSync, ms == null ? 6000 : ms); }
 function saIvrInit() {
+  saCodeChip(''); if (SA.org) saRpc('ivr_pull', {p_org: SA.org.id}).then(d => saCodeChip(d && d.code)).catch(() => {});
   if (SA.readOnly) return;
   saIvrSchedule(4000);
   clearInterval(IVR.every); IVR.every = setInterval(() => saIvrSync(), 3 * 60 * 1000);
@@ -5350,14 +5415,14 @@ async function saIvrSync(force) {
   try { if (fixPhoneTaskTo()) { save(); refresh(); if (typeof vrSync === 'function') vrSync(true); } } catch (e) {}
   IVR.busy = true;
   try {
-    const d = await saRpc('ivr_pull', {p_org: SA.org.id}); IVR.info = d;
+    const d = await saRpc('ivr_pull', {p_org: SA.org.id}); IVR.info = d; saCodeChip(d.code);
     const done = d.new && d.new.length ? ivrApply(d.new) : [];
     if (done.changed) { refresh(); if (IVR.needVr && typeof vrSync === 'function') { IVR.needVr = false; vrSync(true); } return; } // קודם שומרים בענן; אחרי השמירה הסנכרון הבא יסמן אותן כ"נכנסו"
     const {snap, phones} = ivrSnapshot();
     const h = await saSha(JSON.stringify(snap) + JSON.stringify(phones) + ymd(today()));
     if (force || done.length || h !== IVR.hash) {
       const r = await saRpc('ivr_push', {p_org: SA.org.id, p_snap: snap, p_phones: phones, p_done: done.map(Number)});
-      IVR.hash = h; if (IVR.info) IVR.info.code = r.code;
+      IVR.hash = h; if (IVR.info) IVR.info.code = r.code; saCodeChip(r.code);
     }
     if ($('ivr2Modal') && !$('ivr2Modal').classList.contains('hidden')) saIvrRenderLog();
   } catch (e) { /* ינסה שוב בשמירה הבאה */ }
@@ -5510,7 +5575,7 @@ function saIvrRenderLog() {
   const d = IVR.info; if (!d || !$('ivr2Status')) return;
   const noPh = S.residents.filter(r => isActive(r) && ![r.phone, r.phone2].some(ivrPhone)).length;
   $('ivr2Status').className = 'alert ' + (d.line ? 'alert-ok' : 'alert-warn') + ' small';
-  $('ivr2Status').innerHTML = d.line ? '📞 מספר הקו: <b dir="ltr">' + esc(d.line) + '</b> · קוד הוועד שלכם: <b>' + (d.code || '—') + '</b>' +
+  $('ivr2Status').innerHTML = d.line ? '📞 מספר הקו: <b dir="ltr">' + esc(d.line) + '</b> · קוד הוועד שלכם: <span dir="ltr" style="font-size:1.5em;font-weight:900;letter-spacing:3px;background:#C6E86B;color:#0E3B33;border-radius:8px;padding:0 10px">' + (d.code || '—') + '</span>' +
       (d.snap_at ? '<br>הנתונים בטלפון עודכנו ' + dmy(new Date(d.snap_at)) + ' ' + new Date(d.snap_at).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) : '') +
       '<br>דייר שמתקשר מהטלפון הרשום אצלכם מזוהה אוטומטית. ממספר אחר — מקיש קוד ועד <b>' + (d.code || '') + '</b>, מספר דירה, ו-4 הספרות האחרונות של הטלפון הרשום.' +
       (noPh ? '<br>⚠️ ל-' + noPh + ' דיירים פעילים אין טלפון רשום — הם לא יוכלו להיכנס.' : '') +
