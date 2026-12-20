@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612200831" data-app>
+<meta name="vaad-build" content="202612200849" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5361,15 +5361,17 @@ function saDlg(title, body, okTxt, onOk) {
 const saFld = (id, lbl, val, type, extra) => '<div class="form-row"><label>' + lbl + '</label><input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '" ' + (extra || '') + '></div>';
 const saAddMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; };
 const saGenPass = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let t = ''; const r = new Uint32Array(10); crypto.getRandomValues(r); r.forEach(v => t += ch[v % ch.length]); return t; };
+function saUserFromMail() { const u = $('sdUser'); if (u && !u.dataset.manual) u.value = $('sdEmail').value.trim().toLowerCase(); }
 function saNewOrg() {
   saDlg('➕ ועד חדש', '<div class="form-grid">' + saFld('sdName', 'שם הוועד', '', 'text', 'placeholder="ועד בית הרצל 12 בני ברק"') +
     saFld('sdUntil', 'מנוי בתוקף עד', ymd(saAddMonths(today(), 12)), 'date') +
-    saFld('sdUser', 'שם משתמש לכניסה (באנגלית)', '', 'text', 'dir="ltr" placeholder="herzl12"') + saFld('sdPass', 'סיסמה ראשונית', saGenPass(), 'text', 'dir="ltr"') +
-    saFld('sdEmail', '📧 מייל של הוועד — יקבל את כל הפרטים', '', 'email', 'dir="ltr" placeholder="vaad@gmail.com"') +
+    saFld('sdEmail', '📧 מייל של הוועד — יקבל את כל הפרטים', '', 'email', 'dir="ltr" placeholder="vaad@gmail.com" oninput="saUserFromMail()"') +
+    saFld('sdUser', 'שם משתמש לכניסה (ברירת מחדל: המייל)', '', 'text', 'dir="ltr" placeholder="המייל של הוועד" oninput="this.dataset.manual=this.value?1:\'\'"') + saFld('sdPass', 'סיסמה ראשונית', saGenPass(), 'text', 'dir="ltr"') +
     '<div class="form-row full"><label>הערות (טלפון, איש קשר, מחיר…)</label><textarea id="sdNotes" rows="2"></textarea></div></div>' +
-    '<div class="small muted">אם רשמת מייל — הוועד יקבל מייל עם כתובת האתר, שם המשתמש והסיסמה, קוד הוועד ומספר הקו, והוראות איך מתחילים. קוד הוועד נקבע אוטומטית (מספר קל לזכירה, כמו 2020).</div>', '💾 צור ועד', async () => {
-    const name = $('sdName').value.trim(), u = $('sdUser').value.trim(), p = $('sdPass').value;
+    '<div class="small muted">שם המשתמש הוא המייל של הוועד (אפשר לשנות). הוועד יקבל מייל עם כתובת האתר, שם המשתמש והסיסמה, קוד הוועד ומספר הקו, והוראות איך מתחילים. קוד הוועד נקבע אוטומטית (מספר קל לזכירה, כמו 2020).</div>', '💾 צור ועד', async () => {
+    const name = $('sdName').value.trim(), mail0 = $('sdEmail').value.trim().toLowerCase(), u = ($('sdUser').value.trim() || mail0).toLowerCase(), p = $('sdPass').value;
     if (!name) throw new Error('חסר שם ועד');
+    if (!u) throw new Error('רשום מייל של הוועד (הוא יהיה שם המשתמש), או שם משתמש');
     if (u && p.length < 6) throw new Error('סיסמה — לפחות 6 תווים');
     const mail = $('sdEmail').value.trim();
     if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error('כתובת המייל לא תקינה');
@@ -5456,10 +5458,17 @@ async function saToggleActive(id) {
   catch (e) { toast('❌ ' + e.message, true); }
 }
 function saAddUser(orgId) {
-  const o = saOrgById(orgId);
-  saDlg('➕ משתמש ל"' + esc(o ? o.name : '') + '"', '<div class="form-grid">' + saFld('sdUser', 'שם משתמש (באנגלית)', '', 'text', 'dir="ltr"') + saFld('sdPass', 'סיסמה', saGenPass(), 'text', 'dir="ltr"') + '</div>', '💾 צור משתמש', async () => {
-    await saFn({action: 'createUser', orgId, username: $('sdUser').value.trim(), password: $('sdPass').value});
-    toast('✅ המשתמש נוצר: ' + $('sdUser').value.trim());
+  const o = saOrgById(orgId), m0 = ((o && o.notes || '').match(/[^@\s:]+@[^@\s]+\.[^@\s]+/) || [''])[0].toLowerCase();
+  saDlg('➕ משתמש ל"' + esc(o ? o.name : '') + '"', '<div class="form-grid">' + saFld('sdUser', 'שם משתמש (מייל, או שם באנגלית)', m0, 'text', 'dir="ltr"') + saFld('sdPass', 'סיסמה', saGenPass(), 'text', 'dir="ltr"') +
+    saFld('sdEmail', '📧 לשלוח את הפרטים למייל', m0, 'email', 'dir="ltr" placeholder="ריק = לא לשלוח"') + '</div>' +
+    '<div class="small muted">אם רשום מייל — יישלחו אליו כתובת האתר, שם המשתמש, הסיסמה, קוד הוועד ומספר הקו.</div>', '💾 צור משתמש', async () => {
+    const u = $('sdUser').value.trim().toLowerCase(), p = $('sdPass').value, to = $('sdEmail').value.trim();
+    if (!u) throw new Error('חסר שם משתמש'); if (p.length < 6) throw new Error('סיסמה — לפחות 6 תווים');
+    if (to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error('כתובת המייל לא תקינה');
+    await saFn({action: 'createUser', orgId, username: u, password: p});
+    let sent = '';
+    if (to) { try { await saSendWelcome(orgId, o ? o.name : '', to, u, p, o ? o.paid_until || '' : ''); sent = ' · 📧 הפרטים נשלחו ל-' + to; } catch (e) { sent = ' · ⚠️ המייל לא נשלח: ' + e.message; } }
+    toast('✅ המשתמש נוצר: ' + u + sent, sent.includes('⚠️')); saAdminLoad();
   });
 }
 function saSetPass(userId, name) {
