@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612200716" data-app>
+<meta name="vaad-build" content="202612200729" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5125,6 +5125,30 @@ async function saAdminLoad() {
   try { SA.adminView = await saRpc('admin_orgs'); } catch (e) { $('saAdm').innerHTML = '<div class="alert alert-bad">' + esc(e.message) + '</div><button class="btn btn-ghost" onclick="saAdminBack()">⬅ חזרה</button>'; return; }
   saAdminRender();
 }
+/* ════════ יומן שיחות לקו (כל מי שהתקשר) — למנהל המערכת ════════ */
+const CALL_ST = {start: 'כניסה', sales: 'תפריט מתקשר חדש', lead_rec: 'השאיר פרטים (הקלטה)', lead_pc: 'השאיר פרטים', lead_ph: 'השאיר טלפון לחזרה', vcode: 'קוד ועד', code: 'קוד ועד', ucode: 'קוד ועד', uapt: 'מספר דירה', apt: 'מספר דירה', upick: 'בחירת דייר', apick: 'בחירת דייר', pickorg: 'בחירת ועד', verify: 'אימות', pin: 'קוד סודי',
+  rmenu: 'תפריט דייר', vmenu: 'תפריט ועד', rfin: 'מצב הקופה', rmail: 'שמיעת המייל', rmail_rec: 'הקליט מייל', payopt: 'תשלום', payother: 'תשלום', keva_ok: 'הוראת קבע', s_ch: 'שליחה לדייר', upd: 'עדכון פרטים', upd_ph: 'עדכון טלפון', upd_ph2: 'עדכון טלפון', nr_apt: 'דייר חדש',
+  c_amt: 'הכנסה במזומן', c_ok: 'אישור הכנסה', e_amt: 'הוצאה', e_cat: 'סוג הוצאה', e_ok: 'אישור הוצאה', tasks: 'משימות', rem: 'תזכורות', ann: 'הודעה לכל הבניין', ann_rec: 'הקלטת הודעה', tn_cat: 'משימה חדשה', tn_apt: 'משימה חדשה', tn_rec: 'הקלטת משימה', tn_due: 'תאריך משימה', tn_voice: 'הודעה קולית', tn_vpick: 'הודעה קולית', tn_when: 'מתי לשלוח'};
+async function saCallsLoad(days) {
+  const el = $('saCalls'); if (!el) return;
+  days = days || SA.callDays || 1; SA.callDays = days;
+  let L = []; try { L = await saRpc('admin_call_log', {p_days: days}) || []; } catch (e) { el.innerHTML = ''; return; }
+  const dur = x => { const s = Math.max(0, Math.round((new Date(x.last_at) - new Date(x.first_at)) / 1000)); return s < 60 ? s + ' שנ׳' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' דק׳'; };
+  const who = x => x.role === 'vaad' ? '👔 חבר ועד' + (x.vname ? ' — ' + esc(x.vname) : '') : x.role === 'res' ? '🏠 ' + esc(x.rname || 'דייר') + (x.apt ? ', דירה ' + esc(x.apt) : '') : x.org ? '❓ לא זוהה' : (x.lead ? '🆕 מתקשר חדש · השאיר פרטים' : '🆕 מתקשר חדש');
+  const path = x => { const seen = []; (x.path || []).forEach(p => { const t = CALL_ST[p]; if (t && !seen.includes(t) && p !== 'start') seen.push(t); }); return seen.slice(0, 8).join(' ← ') || '—'; };
+  const cnt = {}; L.forEach(x => cnt[x.phone] = (cnt[x.phone] || 0) + 1);
+  const isNew = L.filter(x => !x.org_id).length;
+  const fbtn = (d, t) => '<button class="btn btn-xs ' + (days === d ? 'btn-primary' : 'btn-ghost') + '" onclick="saCallsLoad(' + d + ')">' + t + '</button>';
+  el.innerHTML = '<details class="sa-calls" style="margin:0 0 12px;border:1px solid #d6e2ee;border-radius:10px;padding:8px 12px;background:#f6f9fc"' + (SA.callsOpen ? ' open' : '') + ' ontoggle="SA.callsOpen=this.open">' +
+    '<summary style="cursor:pointer;font-weight:700;color:#2c5f8a">📞 כל השיחות לקו · ' + L.length + ' שיחות' + (isNew ? ' · <span style="color:#c0392b">' + isNew + ' ממתקשרים חדשים</span>' : '') + '</summary>' +
+    '<div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">' + fbtn(1, 'היום') + fbtn(7, '7 ימים') + fbtn(30, '30 יום') + fbtn(90, '90 יום') + '<button class="btn btn-xs btn-ghost" onclick="saCallsLoad()">🔄 רענון</button></div>' +
+    (L.length ? '<div style="overflow-x:auto;max-height:520px;overflow-y:auto"><table class="sa-tbl"><thead><tr><th>מתי</th><th>טלפון</th><th>מי</th><th>ועד</th><th>משך</th><th>מה עשה בשיחה</th></tr></thead><tbody>' +
+      L.map(x => '<tr><td style="white-space:nowrap">' + new Date(x.first_at).toLocaleString('he-IL', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '</td>' +
+        '<td style="white-space:nowrap">' + (x.phone ? '<a href="tel:' + esc(x.phone) + '" dir="ltr">' + esc(x.phone) + '</a>' + (cnt[x.phone] > 1 ? ' <span class="small muted">(' + cnt[x.phone] + ' שיחות)</span>' : '') : '<span class="muted">חסוי</span>') + '</td>' +
+        '<td>' + who(x) + '</td><td class="small">' + (x.org ? esc(x.org) + (x.code ? ' <span dir="ltr" class="muted">(' + x.code + ')</span>' : '') : '—') + '</td>' +
+        '<td class="small" style="white-space:nowrap">' + dur(x) + '</td><td class="small">' + path(x) + '</td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="small muted">אין שיחות בתקופה הזו.</div>') + '</details>';
+}
 /* פניות מכירה מהטלפון (מתקשר חדש → 3) — נשמרות במערכת גם אם המייל לא הגיע */
 async function saLeadsLoad() {
   const el = $('saLeads'); if (!el) return;
@@ -5154,7 +5178,7 @@ function saAdminRender() {
       '<div class="small" style="margin-top:3px">📧 מיילים היום מכל הוועדים: <b style="color:' + (mTot >= 80 ? '#c0392b' : '#2d7a4f') + '">' + mTot + '/95</b> <span class="muted">(Gmail מרשה 100 ביום; סך המכסות של הוועדים הפעילים: ' + mLim + ')</span></div></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap">' + btn('➕ ועד חדש', 'saNewOrg()', 'btn-primary') + btn('📧 מייל מרכזי', 'saMailSetup()', 'btn-outline') + btn('📞 מערכת טלפונית', 'saIvrAdmin()', 'btn-outline') + btn('🔄 רענן', 'saAdminLoad()', 'btn-outline') +
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
-    '<div id="saDlg"></div><div id="saLeads"></div>' +
+    '<div id="saDlg"></div><div id="saLeads"></div><div id="saCalls"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
       L.map(o => '<tr><td>' + ((SA.codes || {})[o.id] ? '<div style="float:left;text-align:center;margin-right:8px"><div title="קוד הוועד בטלפון" style="font-size:20px;font-weight:900;letter-spacing:2px;color:#0E3B33;background:#C6E86B;border-radius:8px;padding:2px 10px" dir="ltr">' + (SA.codes || {})[o.id] + '</div>' + btn('🔢 שנה', "saChangeCode('" + o.id + "')") + '</div>' : '') + '<b>' + esc(o.name) + '</b>' + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
         '<td>' + (o.members.length ? o.members.map(m => '<div style="white-space:nowrap">👤 <span dir="ltr">' + esc(m.username) + '</span> ' + btn('🔑', "saSetPass('" + m.user_id + "','" + esc(m.username) + "')") + btn('✕', "saDelUser('" + o.id + "','" + m.user_id + "','" + esc(m.username) + "')") + '</div>').join('') : '<span class="muted small">אין משתמשים</span>') +
@@ -5164,7 +5188,7 @@ function saAdminRender() {
         '<td class="small">' + (o.apts ? o.apts + ' דיירים' : '<span class="muted">ריק</span>') + '<div class="muted">' + (o.updated_at ? 'עודכן ' + dmy(new Date(o.updated_at)) : 'לא עודכן') + '</div><div class="muted">' + Math.round(o.size / 1024) + ' KB · ' + o.backups + ' גיבויים</div><div>📧 היום ' + (o.mail_today || 0) + '/' + (o.mail_limit == null ? 5 : o.mail_limit) + ' ' + btn('✏️', "saMailLimit('" + o.id + "')") + '</div></td>' +
         '<td style="white-space:nowrap">' + btn('⬅ כניסה', "saAdminEnter('" + o.id + "')", 'btn-outline') + '<br>' + btn('✏️ עריכה', "saEditOrg('" + o.id + "')") + btn('🗂 גיבויים', "saBackups('" + o.id + "')") + btn('📧 שלח פרטים', "saSendDetails('" + o.id + "')") + '<br>' + btn('🗑 מחק ועד', "saDelOrg('" + o.id + "')") + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="empty-state">עדיין אין ועדים. לחץ "➕ ועד חדש".</div>');
-  saLeadsLoad();
+  saLeadsLoad(); saCallsLoad();
 }
 const saOrgById = id => (SA.adminView || []).find(o => o.id === id);
 function saDlg(title, body, okTxt, onOk) {
