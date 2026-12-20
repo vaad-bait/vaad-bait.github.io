@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612200755" data-app>
+<meta name="vaad-build" content="202612200800" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5249,7 +5249,8 @@ const CALL_ST = {start: 'כניסה', sales: 'תפריט מתקשר חדש', lea
 async function saCallsLoad(days) {
   const el = $('saCalls'); if (!el) return;
   days = days || SA.callDays || 1; SA.callDays = days;
-  let L = []; try { L = await saRpc('admin_call_log', {p_days: days}) || []; } catch (e) { el.innerHTML = ''; return; }
+  let L = []; try { L = await saRpc('admin_call_log', {p_days: days}) || []; } catch (e) { el.innerHTML = '<div class="small" style="color:#c0392b;margin-bottom:8px">⚠️ לא הצלחתי לטעון את יומן השיחות (' + esc(e.message) + ') <button class="btn btn-xs btn-ghost" onclick="saCallsLoad()">🔄 נסה שוב</button></div>'; return; }
+  SA.callsAt = new Date();
   const dur = x => { const s = Math.max(0, Math.round((new Date(x.last_at) - new Date(x.first_at)) / 1000)); return s < 60 ? s + ' שנ׳' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' דק׳'; };
   const who = x => x.role === 'vaad' ? '👔 חבר ועד' + (x.vname ? ' — ' + esc(x.vname) : '') : x.role === 'res' ? '🏠 ' + esc(x.rname || 'דייר') + (x.apt ? ', דירה ' + esc(x.apt) : '') : x.org ? '❓ לא זוהה' : (x.lead ? '🆕 מתקשר חדש · השאיר פרטים' : '🆕 מתקשר חדש');
   const path = x => { const seen = []; (x.path || []).forEach(p => { const t = CALL_ST[p]; if (t && !seen.includes(t) && p !== 'start') seen.push(t); }); return seen.slice(0, 8).join(' ← ') || '—'; };
@@ -5258,7 +5259,7 @@ async function saCallsLoad(days) {
   const fbtn = (d, t) => '<button class="btn btn-xs ' + (days === d ? 'btn-primary' : 'btn-ghost') + '" onclick="saCallsLoad(' + d + ')">' + t + '</button>';
   el.innerHTML = '<details class="sa-calls" style="margin:0 0 12px;border:1px solid #d6e2ee;border-radius:10px;padding:8px 12px;background:#f6f9fc"' + (SA.callsOpen ? ' open' : '') + ' ontoggle="SA.callsOpen=this.open">' +
     '<summary style="cursor:pointer;font-weight:700;color:#2c5f8a">📞 כל השיחות לקו · ' + L.length + ' שיחות' + (isNew ? ' · <span style="color:#c0392b">' + isNew + ' ממתקשרים חדשים</span>' : '') + '</summary>' +
-    '<div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">' + fbtn(1, 'היום') + fbtn(7, '7 ימים') + fbtn(30, '30 יום') + fbtn(90, '90 יום') + '<button class="btn btn-xs btn-ghost" onclick="saCallsLoad()">🔄 רענון</button></div>' +
+    '<div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">' + fbtn(1, 'היום') + fbtn(7, '7 ימים') + fbtn(30, '30 יום') + fbtn(90, '90 יום') + '<button class="btn btn-xs btn-ghost" onclick="saCallsLoad()">🔄 רענון</button><span class="small muted" style="align-self:center">מתעדכן לבד כל דקה · עודכן ' + SA.callsAt.toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + '</span></div>' +
     (L.length ? '<div style="overflow-x:auto;max-height:520px;overflow-y:auto"><table class="sa-tbl"><thead><tr><th>מתי</th><th>טלפון</th><th>מי</th><th>ועד</th><th>משך</th><th>מה עשה בשיחה</th></tr></thead><tbody>' +
       L.map(x => '<tr><td style="white-space:nowrap">' + new Date(x.first_at).toLocaleString('he-IL', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + '</td>' +
         '<td style="white-space:nowrap">' + (x.phone ? '<a href="tel:' + esc(x.phone) + '" dir="ltr">' + esc(x.phone) + '</a>' + (cnt[x.phone] > 1 ? ' <span class="small muted">(' + cnt[x.phone] + ' שיחות)</span>' : '') : '<span class="muted">חסוי</span>') + '</td>' +
@@ -5266,6 +5267,8 @@ async function saCallsLoad(days) {
         '<td class="small" style="white-space:nowrap">' + dur(x) + '</td><td class="small">' + path(x) + '</td></tr>').join('') +
       '</tbody></table></div>' : '<div class="small muted">אין שיחות בתקופה הזו.</div>') + '</details>';
 }
+setInterval(() => { if ($('saCalls') && !document.hidden) { saCallsLoad(); saLeadsLoad(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('saCalls')) { saCallsLoad(); saLeadsLoad(); } });
 /* פניות מכירה מהטלפון (מתקשר חדש → 3) — נשמרות במערכת גם אם המייל לא הגיע */
 async function saLeadsLoad() {
   const el = $('saLeads'); if (!el) return;
