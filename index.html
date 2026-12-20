@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612200729" data-app>
+<meta name="vaad-build" content="202612200746" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -4726,6 +4726,7 @@ function cleanupDuplicatePayments() {
 function tenantWrap(inner, T) { return  '<div style="min-height:100vh;background:#f7f5f0;display:flex;justify-content:center;padding:28px 14px;color:#1a1a18"><div style="width:100%;max-width:560px">' +
     '<div style="text-align:center;margin-bottom:18px"><div style="font-size:2.4rem">🏢</div><h1 style="font-size:1.3rem;color:#2c5f8a">' + esc(S.settings.orgName) + '</h1><div style="color:#5a584f;font-size:.88rem">מצב חשבון ועד בית</div></div>' +
     '<div style="background:#fff;border:1px solid #ddd8cc;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.08);padding:20px">' + inner + '</div>' +
+    (typeof saTenantPhoneBox === 'function' ? saTenantPhoneBox() : '') +
     (T.contact ? '<div style="text-align:center;margin-top:14px;font-size:.82rem;color:#5a584f;line-height:1.8">לשאלות: ' + T.contact.split('\n').filter(Boolean).map(esc).join(' · ') + '</div>' : '') + '</div></div>';
 }
 function tenantView(r, T) {
@@ -4969,6 +4970,16 @@ function saBanner() {
 }
 
 /* ─── שמירה בענן ─── */
+/* בעמוד האישי של הדייר: מספר הקו וקוד הבניין */
+function saTenantPhoneBox() {
+  const d = IVR.info || {}; if (!d.code || !d.line) return '';
+  const line = String(d.line).replace(/^(0[2-9])(\d{7})$/, '$1-$2').replace(/^(07\d|05\d)(\d{7})$/, '$1-$2');
+  return '<div style="margin-top:14px;background:#F3F8F1;border:1px solid #cfe3c4;border-radius:12px;padding:12px 14px;text-align:center;line-height:1.7">' +
+    '<div style="font-weight:700;color:#0E3B33">📞 שומעים את מצב החשבון גם בטלפון — מכל טלפון, גם כשר</div>' +
+    '<div style="font-size:.9rem;color:#333">חייגו ל-<b dir="ltr" style="font-size:1.1em">' + esc(line) + '</b></div>' +
+    '<div style="margin-top:4px">קוד הבניין: <span dir="ltr" style="display:inline-block;font-size:1.5rem;font-weight:900;letter-spacing:4px;color:#0E3B33;background:#C6E86B;border-radius:8px;padding:0 12px">' + esc(String(d.code)) + '</span></div>' +
+    '<div style="font-size:.78rem;color:#666">מהטלפון הרשום אצל הוועד — מזוהים אוטומטית. ממספר אחר — מקישים את קוד הבניין ומספר הדירה.</div></div>';
+}
 function saCodeChip(code) {
   let el = $('saCodeChip'); const t = $('hdrTitle'); if (!t) return;
   if (!el) { el = document.createElement('div'); el.id = 'saCodeChip'; t.parentNode.insertBefore(el, t.nextSibling); }
@@ -5428,7 +5439,7 @@ function ivrSnapshot() {
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
 function saIvrSchedule(ms) { clearTimeout(IVR.timer); IVR.timer = setTimeout(saIvrSync, ms == null ? 6000 : ms); }
 function saIvrInit() {
-  saCodeChip(''); if (SA.org) saRpc('ivr_pull', {p_org: SA.org.id}).then(d => saCodeChip(d && d.code)).catch(() => {});
+  saCodeChip(''); if (SA.org) saRpc('ivr_pull', {p_org: SA.org.id}).then(d => { const had = IVR.info && IVR.info.code; IVR.info = Object.assign(IVR.info || {}, d || {}); saCodeChip(d && d.code); if (!had && d && d.code && d.line) saTenantSchedule(); }).catch(() => {});
   if (SA.readOnly) return;
   saIvrSchedule(4000);
   clearInterval(IVR.every); IVR.every = setInterval(() => saIvrSync(), 3 * 60 * 1000);
