@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612220913" data-app>
+<meta name="vaad-build" content="202612220958" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -523,7 +523,7 @@ body.tenant #tenantView{display:block}
           <li>בראש לשונית <b>📋 סיכום דיירים</b> לוחצים <b>💰 רישום תשלום</b>.</li>
           <li>בוחרים דייר, סכום, תאריך ואמצעי תשלום (מזומן / העברה / אשראי…).</li>
           <li>לוחצים <b>💾 שמור</b>. התשלום מתחלק אוטומטית לחודשים: קודם לחודש של התשלום, ואחר כך לחודשים הפתוחים הישנים.</li>
-        </ol><div class="muted">תשלומים מנדרים פלוס נמשכים אוטומטית, אם החיבור מוגדר (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס — מדביקים רק את מפתח ה-API, npk_…). תשלום שהמערכת לא זיהתה למי הוא שייך מופיע בלשונית 💰 תשלומים, עם נקודה אדומה. לוחצים עליו ← <b>✓ שייך</b>.</div><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','רישום תשלום',1)">➡️ 💰 רישום תשלום</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('payments','')">➡️ לשונית תשלומים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','נדרים פלוס')">➡️ חיבור נדרים פלוס</a></div></details>
+        </ol><div class="muted">תשלומים מנדרים פלוס נמשכים אוטומטית, אם החיבור מוגדר (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס — מספר מוסד + מפתח API). תשלום שהמערכת לא זיהתה למי הוא שייך מופיע בלשונית 💰 תשלומים, עם נקודה אדומה. לוחצים עליו ← <b>✓ שייך</b>.</div><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','רישום תשלום',1)">➡️ 💰 רישום תשלום</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('payments','')">➡️ לשונית תשלומים</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('settings','נדרים פלוס')">➡️ חיבור נדרים פלוס</a></div></details>
 
         <details><summary>📋 לראות מי שילם ומי חייב</summary><ul>
           <li><b>📋 סיכום דיירים</b>: כל הדירות, עם יתרה לכל דייר. המספר הגדול למעלה הוא החוב מהשנה האחרונה שאין עליו הסדר.</li>
@@ -1287,10 +1287,9 @@ body.tenant #tenantView{display:block}
   <div class="modal" style="max-width:520px">
     <div class="modal-header"><h2>💳 סנכרון נדרים פלוס</h2><button class="modal-close" onclick="closeModal('nedarimModal')">✕</button></div>
     <div class="modal-body">
+      <div class="form-row" style="margin-bottom:10px"><label>מספר מוסד בנדרים פלוס</label><input type="text" id="nedarimMosadId" maxlength="8" class="ltr" inputmode="numeric" placeholder="למשל 7001234"></div>
       <div class="form-row" style="margin-bottom:4px"><label>מפתח API (ApiPassword)</label><input type="password" id="nedarimApiPassword" class="ltr" placeholder="npk_..." autocomplete="off"></div>
-      <div class="hint" style="margin-bottom:10px">יוצרים אותו בנדרים פלוס: <b>⚙️ הגדרות ← API ← מפתחות API ← "+ מפתח חדש"</b>, מעתיקים את המפתח (מתחיל ב-npk_) ומדביקים כאן. המפתח כבר מזהה את המוסד, ולכן אין צורך במספר מוסד.</div>
-      <details style="margin-bottom:10px"><summary class="small muted" style="cursor:pointer">יש לי סיסמת API ישנה (לא מתחילה ב-npk_)</summary>
-        <div class="form-row" style="margin-top:6px"><label>מספר מוסד (רק עם סיסמה ישנה)</label><input type="text" id="nedarimMosadId" maxlength="7" class="ltr"></div></details>
+      <div class="hint" style="margin-bottom:10px">צריך את <b>שניהם</b>. את המפתח יוצרים בנדרים פלוס: <b>⚙️ הגדרות ← API ← מפתחות API ← "+ מפתח חדש"</b>, מעתיקים (מתחיל ב-npk_) ומדביקים כאן. מספר המוסד מופיע בנדרים פלוס ב"פרטי מוסד".</div>
       <div class="form-row" style="margin-bottom:10px"><label>שרת ביניים (אופציונלי — בדרך כלל לא צריך)</label><input type="text" id="nedarimProxyUrl" class="ltr"></div>
       <div class="hint" style="margin-bottom:8px">המערכת מושכת ישירות מנדרים. אם המשיכה הישירה נכשלת והסקריפט של גוגל מוגדר (ב"שליחת מייל") — היא מנסה דרכו אוטומטית.</div>
       <div id="nedarimStatus" style="min-height:20px;font-size:.86rem;font-weight:600" data-dyn></div>
@@ -4812,13 +4811,13 @@ function saveNedarimSettings() {
 }
 /* קריאה ל-API של נדרים. עדיף דרך הסקריפט של גוגל (שרת — בלי חסימת CORS), אחרת שרת ביניים או ישירות */
 const ndConfig = () => ({id: lsGet('nedarimMosadId', ''), pw: lsGet('nedarimApiPassword', ''), proxy: lsGet('nedarimProxyUrl', '')});
-const ndReady = () => !!ndConfig().pw; // מספיק מפתח API (npk_…). מספר מוסד — רק למפתח ישן
+const ndReady = () => { const c = ndConfig(); return !!(c.id && c.pw); }; // נדרים דורשת גם מספר מוסד וגם מפתח API
 let _ndBusy = false;
 async function ndCall(params) {
-  const cfg = ndConfig(), q = Object.assign({Action: 'GetHistoryJson', ApiPassword: cfg.pw}, cfg.id && !/^npk_/i.test(cfg.pw) ? {MosadId: cfg.id} : {}, params);
+  const cfg = ndConfig(), q = Object.assign({Action: 'GetHistoryJson', ApiPassword: cfg.pw}, cfg.id ? {MosadId: cfg.id} : {}, params);
   const parse = text => {
     let d; try { d = JSON.parse(text); } catch (e) { throw new Error('תגובה לא תקינה מנדרים: ' + String(text).slice(0, 80)); }
-    if (d && (d.Result === 'Error' || d.Status === 'Error')) { const er = new Error(d.Message || 'שגיאה מנדרים (בדוק את מפתח ה-API)'); er.fromNedarim = true; throw er; }
+    if (d && (d.Result === 'Error' || d.Status === 'Error')) { const er = new Error(d.Message || 'שגיאה מנדרים (בדוק את מספר המוסד ואת מפתח ה-API)'); er.fromNedarim = true; throw er; }
     return Array.isArray(d) ? d : (d.data || d.Data || []);
   };
   // 1. ישירות מנדרים (או דרך שרת ביניים אם הוגדר)
@@ -4862,7 +4861,7 @@ async function syncNedarim(opts) {
   opts = opts || {};
   if (_ndBusy) return;
   const st = (m, err) => { S.settings.ndStatus = {at: new Date().toISOString(), msg: m, err: !!err}; lsSet('vaadSettings', JSON.stringify(S.settings)); const el = $('nedarimStatus'); if (el) el.textContent = m; };
-  if (!ndReady()) { if (!opts.silent) st('⚠️ הזן את מפתח ה-API ושמור', true); return; }
+  if (!ndReady()) { if (!opts.silent) st('⚠️ הזן מספר מוסד ומפתח API ושמור', true); return; }
   _ndBusy = true;
   try {
     let lastId = opts.full ? '' : lsGet('nedarimLastId', ''), added = 0, seen = 0, pages = 0;
@@ -4910,7 +4909,7 @@ function blockedCards() {
 }
 /* משיכה מחדש של כל ההיסטוריה מנדרים ובדיקת התשלומים הכפולים מולה */
 async function ndVerifyDuplicates() {
-  if (!ndReady()) { toast('קודם הגדר את מפתח ה-API של נדרים (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס)', true); return; }
+  if (!ndReady()) { toast('קודם הגדר מספר מוסד ומפתח API של נדרים (⚙️ ← 🔗 חיבורים ← 💳 נדרים פלוס)', true); return; }
   const all = []; toast('🔄 מושך מחדש את כל ההיסטוריה מנדרים…');
   await syncNedarim({full: true, silent: true, collect: all});
   if (!all.length) { toast('❌ לא התקבלו תנועות מנדרים — בדוק את החיבור והגדרות נדרים', true); return; }
