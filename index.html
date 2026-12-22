@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612220958" data-app>
+<meta name="vaad-build" content="202612221016" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -164,6 +164,7 @@ body.dark .list-item.hot{background:#4a1820}
 .tab-btn .dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:.68rem;margin-right:4px;line-height:18px;text-align:center}
 .tab-content{display:none}.tab-content.active{display:block}
 .hidden{display:none!important}
+.shulonly{display:none!important}body.shul .shulonly{display:block!important}body.shul .vaadonly{display:none!important}
 .empty-state{text-align:center;padding:36px;color:var(--text2);font-size:.9rem}
 .alert{padding:10px 14px;border-radius:6px;font-size:.87rem;margin-bottom:12px;line-height:1.6}
 .alert-info{background:var(--accent-light);color:var(--accent);border:1px solid #c0d8ef}
@@ -349,6 +350,7 @@ body.tenant #tenantView{display:block}
 
     <!-- ═════ SUMMARY ═════ -->
     <div class="tab-content active" id="tab-summary">
+      <div id="shulBox" data-dyn></div>
       <div id="tasksBox" data-dyn></div>
       <div id="summaryAlerts" data-dyn></div>
       <div class="controls-row">
@@ -549,6 +551,18 @@ body.tenant #tenantView{display:block}
           <li><b>הודעות לוואטסאפ:</b> 🔴 חובות ← <b>📋 הודעות לכל החייבים</b> ← מעתיקים ושולחים.</li>
         </ul><div class="hgo-row"><a class="hgo" href="javascript:void(0)" onclick="helpGo('summary','פירוט PDF לכולם',1)">➡️ פירוט PDF לכולם</a><a class="hgo" href="javascript:void(0)" onclick="helpGo('debts','הודעות לכל החייבים',1)">➡️ הודעות לחייבים</a></div></details>
 
+        <details class="shulonly"><summary>🕍 בית כנסת — נדרים, יארצייטים וזמני תפילות</summary><ol>
+          <li><b>מתפללים ודמי חבר:</b> כל מתפלל רשום כמו דייר: שם, טלפון, מייל, מקום (לא חובה) ודמי חבר חודשיים. מי שלא משלם דמי חבר — דמי חבר 0.</li>
+          <li><b>רישום נדרים:</b> בסיכום ← <b>🕍 רישום נדרים</b>, או בכרטיס המתפלל ← ➕ רישום נדר. בוחרים מתפלל, על מה (שלישי, מפטיר, תרומה…) וסכום. "שמור והוסף עוד" — לרישום מהיר של כל העליות של השבת. הנדר נכנס לחשבון, ומה שלא שולם מופיע בחוב (גם בטלפון, במייל ובדף האישי).</li>
+          <li><b>יארצייטים:</b> בכרטיס המתפלל ← ➕ הוספת יארצייט: שם הנפטר, קרבה, ותאריך עברי (או תאריך לועזי + "אחרי השקיעה" ← 🔄 המר). בסיכום מופיעים היארצייטים של 30 הימים הקרובים, עם כפתורי WhatsApp ומייל למתפלל. לפני כל יארצייט נוצרת משימה לגבאים (עם תזכורת במייל) — כמה ימים לפני, בוחרים בהגדרות.</li>
+          <li>בשנה מעוברת, נפטר באדר מוצג באדר א׳ ובאדר ב׳; ואם אין השנה ל׳ בחודש — מוצג כ״ט. המנהג — לבירור עם הרב.</li>
+          <li><b>זמני תפילות:</b> ⚙️ ← 🕰 זמני תפילות ויארצייטים — שורה לכל תפילה. הזמנים מוקראים בטלפון (מקש 5), ויש מודעה להדפסה "🕰 זמני תפילות".</li>
+        </ol></details>
+
+        <details class="vaadonly-x"><summary>🧾 חיוב חד-פעמי לדייר</summary><ol>
+          <li>בכרטיס הדייר ← <b>➕ חיוב חד-פעמי</b> — למשל גבייה מיוחדת לשיפוץ. החיוב נכנס לחשבון, ומה שלא שולם מופיע בחוב.</li>
+        </ol></details>
+
         <details><summary>🖨️ מודעות מוכנות להדפסה לבניין</summary><ol>
           <li>⚙️ ייבוא והגדרות ← <b>🖨️ מודעות להדפסה</b> (או בראש לשונית ✉️ שליחת מיילים).</li>
           <li>בוחרים סוג מודעה: <span class="saasonly">📞 המערכת הטלפונית (עם מספר הקו וקוד הבניין באותיות גדולות) · </span>💰 תשלום דמי ועד · ✏️ עדכון טלפון ומייל · 🔗 החשבון האישי באתר · 📝 מודעה חופשית.</li>
@@ -634,6 +648,7 @@ body.tenant #tenantView{display:block}
           <li><b>קוד הוועד בטלפון:</b> כל ועד חדש מקבל אוטומטית קוד קל לזכירה (למשל 2020). הקוד מוצג בגדול בשורה של הוועד, ולשינוי — <b>🔢 שנה</b>.</li>
           <li><b>📞 פניות מהטלפון:</b> מתקשרים חדשים שהשאירו פרטים, עם הטלפון לחזרה. אחרי שחזרת — ✔️ חזרתי אליו.</li>
           <li><b>📞 כל השיחות לקו:</b> מי התקשר, מתי, כמה זמן, ומה עשה בשיחה. מתעדכן לבד כל דקה.</li>
+          <li><b>🕍 בית כנסת:</b> ב-➕ ועד חדש בוחרים "סוג: בית כנסת". אפשר לשנות סוג בכל זמן — לוחצים על התגית "🏢 ועד בית / 🕍 בית כנסת" בשורה. הנתונים לא משתנים, רק המונחים והתוספות.</li>
           <li><b>מכסת מיילים:</b> כל ועד יכול לשלוח עד 5 מיילים ביום מהמייל המרכזי. להגדלה — ✏️ ליד "📧 היום".</li>
           <li><b>הארכת מנוי:</b> בשורה של הוועד ← <b>+חודש</b> / <b>+שנה</b> / 📅 לתאריך מדויק.</li>
           <li><b>חסימה:</b> ⛔ חסום. הוועד לא יכול להיכנס, והנתונים נשמרים. ✅ שחרר מחזיר אותו.</li>
@@ -734,6 +749,14 @@ body.tenant #tenantView{display:block}
           <label class="check"><input type="checkbox" id="setChargeCurrent"> לחייב גם את החודש הנוכחי (הסכום מוצג כ"החודש — טרם שולם" ולא כחוב)</label>
           <div class="hint" style="margin:6px 0 10px">כלל החישוב: חודש נספר לדייר אם גר בדירה ב-15 לאותו חודש. כך נכנס ב-1 לחודש — משלם על אותו חודש; יצא ב-30 — משלם על החודש האחרון; יצא ב-1 — לא משלם עליו.</div>
           <button class="btn btn-green btn-sm" onclick="saveCalcSettings()">💾 שמור</button>
+        </div>
+
+        <div class="set-card shulonly">
+          <h3>🕰 זמני תפילות ויארצייטים</h3>
+          <div class="form-row"><label>זמני התפילות — שורה לכל תפילה</label><textarea id="setZmanim" rows="6" placeholder="שחרית — 6:30&#10;מנחה — 13:30&#10;מנחה וערבית — 16:20&#10;שבת: שחרית — 8:00"></textarea>
+            <div class="hint">הזמנים מוקראים בטלפון למתפללים (מקש 5), ומופיעים במודעה להדפסה "זמני תפילות".</div></div>
+          <div class="form-row"><label>משימה לגבאים לפני יארצייט</label><select id="setYahrDays"><option value="0">לא ליצור</option><option value="3">3 ימים לפני</option><option value="7">שבוע לפני</option><option value="14">שבועיים לפני</option></select></div>
+          <button class="btn btn-green btn-sm" onclick="saveZmanim()">💾 שמור</button>
         </div>
 
         <div class="set-card">
@@ -1079,6 +1102,36 @@ body.tenant #tenantView{display:block}
     <div class="modal-header"><h2>📞 עדכון טלפונים ומיילים</h2><button class="modal-close" onclick="closeModal('contactsModal')">✕</button></div>
     <div class="modal-body" id="ctBody" data-dyn></div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('contactsModal')">ביטול</button><button class="btn btn-green" id="ctApply" onclick="applyContacts()">✓ עדכן</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="pledgeModal" data-app>
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><h2 id="plTitle">🕍 רישום נדר</h2><button class="modal-close" onclick="closeModal('pledgeModal')">✕</button></div>
+    <div class="modal-body"><div class="form-grid">
+      <div class="form-row full"><label>מי</label><select id="plRes"></select></div>
+      <div class="form-row"><label id="plWhatLbl">על מה</label><input id="plWhat" list="plWhatList" placeholder="למשל: שלישי"><datalist id="plWhatList"></datalist></div>
+      <div class="form-row"><label>סכום (₪)</label><input id="plAmount" type="number" min="0" step="1" inputmode="decimal" onkeydown="if(event.key==='Enter')savePledge(true)"></div>
+      <div class="form-row"><label>תאריך</label><input id="plDate" type="date"></div>
+    </div><div id="plDone" style="margin-top:8px"></div>
+    <div class="hint">"שמור והוסף עוד" — לרישום מהיר של כמה נדרים ברצף (למשל כל העליות של השבת).</div></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('pledgeModal')">סגור</button><button class="btn btn-outline" onclick="savePledge(true)">💾 שמור והוסף עוד</button><button class="btn btn-green" onclick="savePledge(false)">💾 שמור</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="yahrModal" data-app>
+  <div class="modal" style="max-width:470px">
+    <div class="modal-header"><h2>🕯 יארצייט — <span id="yzWho"></span></h2><button class="modal-close" onclick="closeModal('yahrModal')">✕</button></div>
+    <div class="modal-body"><div class="form-grid">
+      <div class="form-row"><label>שם הנפטר/ת</label><input id="yzName" placeholder="ר׳ משה בן אברהם"></div>
+      <div class="form-row"><label>קרבה</label><select id="yzRel"></select></div>
+      <div class="form-row"><label>יום (עברי)</label><select id="yzDay"></select></div>
+      <div class="form-row"><label>חודש (עברי)</label><select id="yzMonth"></select></div>
+      <div class="form-row full" style="background:var(--surface2);border-radius:8px;padding:8px"><label>או: המרה מתאריך לועזי של הפטירה</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="yzGreg" type="date"><label class="check"><input type="checkbox" id="yzSunset"> אחרי השקיעה</label><button type="button" class="btn btn-outline btn-xs" onclick="yzConvert()">🔄 המר</button><span id="yzConv" class="small"></span></div></div>
+      <div class="form-row full"><label>הערה</label><input id="yzNotes" placeholder="למשל: אומר קדיש, לימוד משניות"></div>
+    </div></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('yahrModal')">ביטול</button><button class="btn btn-green" onclick="saveYahr()">💾 שמור</button></div>
   </div>
 </div>
 
@@ -1468,6 +1521,8 @@ function normResident(r) {
   ['phone', 'phone2', 'email', 'notes', 'pin', 'token'].forEach(k => o[k] = String(o[k] || '').trim());
   o.exempt = !!o.exempt; o.exemptFrom = toDate(o.exemptFrom);
   o.noSplit = !!o.noSplit; o.arrNo = !!o.arrNo; o.arrangement = !!o.arrangement; o.arrangementNote = String(o.arrangementNote || '').trim(); o.arrangementDate = toDate(o.arrangementDate);
+  o.pledges = (Array.isArray(o.pledges) ? o.pledges : []).map(p => ({id: p.id || uid('n'), date: toDate(p.date) || today(), amount: num(p.amount) || 0, what: String(p.what || '').trim()})).filter(p => p.amount > 0);
+  o.yahr = (Array.isArray(o.yahr) ? o.yahr : []).map(y => ({id: y.id || uid('y'), name: String(y.name || '').trim(), rel: String(y.rel || '').trim(), d: Math.min(30, Math.max(1, +y.d || 1)), m: String(y.m || 'tishri'), notes: String(y.notes || '').trim()})).filter(y => y.name);
   o.feeChanges = (Array.isArray(o.feeChanges) ? o.feeChanges : []).map(c => ({id: c.id || uid('f'), gid: c.gid || '', from: toDate(c.from), fee: num(c.fee), retro: ['pending', 'charge', 'none'].includes(c.retro) ? c.retro : 'none'}))
     .filter(c => c.from && !isNaN(c.fee)).sort((x, y) => x.from - y.from);
   return o;
@@ -1663,8 +1718,11 @@ function monthFee(r, i) {
   });
   return {fee, pending: target != null ? Math.max(0, target - fee) : 0, exempt: false};
 }
+const pledgeIn = (r, i) => r2((r.pledges || []).filter(p => mIdx(p.date) === i).reduce((s, p) => s + p.amount, 0));
 function computeCalc(r) {
-  const months = chargeMonths(r);
+  // חודשי החיוב הרגילים + חודשים שיש בהם נדר / חיוב חד-פעמי (גם לפני הכניסה או בחודש הנוכחי)
+  const baseM = chargeMonths(r), baseSet = new Set(baseM), plM = (r.pledges || []).map(p => mIdx(p.date)).filter(i => i <= mIdx(today()));
+  const months = plM.length ? [...new Set(baseM.concat(plM))].sort((a, b) => a - b) : baseM;
   const fee = monthFee(r, mIdx(today())).fee; // דמי הוועד הנוכחיים
   const pays = (IDX.byRes.get(r.id) || []).slice().sort((a, b) => a.date - b.date);
   let paid = 0; const bySrc = {};
@@ -1676,9 +1734,9 @@ function computeCalc(r) {
   const curI = mIdx(today()), recentFrom = curI - 12, recentStart = new Date(Math.floor(recentFrom / 12), recentFrom % 12, 1);
   let expected = 0, pending = 0, pendingMonths = 0;
   const ledger = months.map(i => {
-    const mf = monthFee(r, i), f = mf.fee;
+    const mf = baseSet.has(i) ? monthFee(r, i) : {fee: 0, pending: 0, exempt: false}, pl = pledgeIn(r, i), f = r2(mf.fee + pl);
     expected += f; if (mf.pending > 0) { pending += mf.pending; pendingMonths++; }
-    return {i, fee: f, exempt: mf.exempt, paid: 0, old: i < recentFrom};
+    return {i, fee: f, pledge: pl, exempt: mf.exempt && !pl, paid: 0, old: i < recentFrom};
   });
   expected = r2(expected); pending = r2(pending);
   const paidOld = r2(pays.filter(p => p.date < recentStart).reduce((s, p) => s + p.amount, 0)), paidRecent = r2(paid - paidOld);
@@ -2051,6 +2109,7 @@ function renderResident() {
       c.pays.slice().reverse().map(p => '<tr><td data-l="תאריך">' + dmy(p.date) + '</td><td data-l="אמצעי"><span class="src src-' + esc(p.source) + '">' + esc(p.source) + '</span>' + (p.keva ? ' <span class="badge" title="הוראת קבע">הו״ק</span>' : '') + '</td><td data-l="שם" class="small">' + esc(p.name) + (p.rid ? ' <span class="hint">(שויך ידנית)</span>' : '') + '</td><td data-l="הערה" class="small">' + esc(p.note) + '</td><td data-l="סכום" class="num" style="color:var(--green)">' + cur(p.amount) + '</td><td><button class="icon-btn" title="עריכה" onclick="openPaymentModal(\'' + p.id + '\')">✏️</button></td></tr>').join('') +
       '</tbody><tfoot><tr><td colspan="4">סה״כ</td><td class="num" data-l="שולם">' + cur(c.paid) + '</td><td></td></tr></tfoot></table></div>';
   } else h += '<div class="empty-state" style="padding:16px">לא נמצאו תשלומים. אם הדייר שילם — בדוק בטאב "תשלומים" את הרשימה "לא משויכים", או הוסף כינוי בעריכת הפרטים.</div>';
+  h += pledgeSection(r) + yahrSection(r);
   h += '<h3 class="sub">🔍 כינויים לזיהוי תשלומים</h3><div>' + r.aliases.map(a => '<span class="pill">' + esc(a) + '</span>').join('') + '</div>';
   const mails = comms.filter(x => x.channel === 'מייל'), talks = comms.filter(x => x.channel !== 'מייל');
   h += '<h3 class="sub">📧 מיילים שנשלחו לדייר (' + mails.length + ')</h3>';
@@ -3817,16 +3876,18 @@ const NOTICE_KINDS = {
   link: {t: '🔗 החשבון האישי באתר', f: I => ({title: 'החשבון האישי שלכם — תמיד מעודכן', body: [
     'לכל דירה יש קישור אישי, שבו רואים בכל רגע:', '• כמה שולם ובאילו תאריכים', '• את היתרה לתשלום, חודש אחר חודש', '• את פרטי התשלום',
     '', 'את הקישור האישי שולחים לכם במייל או ב-SMS.', 'לא קיבלתם? פנו לוועד הבית ונשלח שוב.', ...(I.line ? ['', 'אפשר לשמוע את מצב החשבון גם בטלפון.'] : [])].join('\n')})},
+  zmanim: {t: '🕰 זמני תפילות', need: 'shul', f: I => ({title: 'זמני התפילות', body: (S.settings.zmanim || 'שחרית — \nמנחה — \nערבית — ').split('\n').map(x => x.trim()).filter(Boolean).map(x => '• ' + x).join('\n')})},
   free: {t: '📝 מודעה חופשית', f: I => ({title: 'הודעה לדיירי הבניין', body: 'דיירים יקרים,\n\n'})}
 };
 function openNotices() {
   const I = noticeInfo(), sel = $('ntKind');
-  sel.innerHTML = Object.entries(NOTICE_KINDS).filter(([, k]) => k.need !== 'phone' || (I.code && I.line)).map(([id, k]) => '<option value="' + id + '">' + k.t + '</option>').join('');
+  sel.innerHTML = Object.entries(NOTICE_KINDS).filter(([, k]) => (k.need !== 'phone' || (I.code && I.line)) && (k.need !== 'shul' || (typeof isShul === 'function' && isShul()))).map(([id, k]) => '<option value="' + id + '">' + k.t + '</option>').join('');
   noticeFill(); openModal('noticeModal');
 }
 function noticeFill() {
   const I = noticeInfo(), k = NOTICE_KINDS[$('ntKind').value] || NOTICE_KINDS.free, v = k.f(I);
-  $('ntTitle').value = v.title; $('ntBody').value = v.body;
+  const tm = typeof term === 'function' ? term : (x => x);
+  $('ntTitle').value = tm(v.title); $('ntBody').value = tm(v.body);
   $('ntFoot').value = (I.T.contact || '').split('\n').filter(Boolean).join(' · ') ? 'לשאלות: ' + I.T.contact.split('\n').filter(Boolean).join(' · ') : 'בברכה, ' + I.name;
   $('ntBig').checked = !!(I.line && $('ntKind').value !== 'free');
   $('ntBig').parentNode.style.display = I.line ? '' : 'none';
@@ -5169,11 +5230,13 @@ async function saOpenOrg(id) {
   Object.keys(kv).forEach(k => { if (!LOCAL_KEYS.has(k)) KV[k] = String(kv[k]); });
   if (!KV.vaadSettings) KV.vaadSettings = JSON.stringify({orgName: d.name}); // ועד חדש — מתחילים עם שם הוועד
   SA.readOnly = !!(d.expired || !d.active) && !SA.admin;
+  try { SA.kind = (await saRpc('org_kind', {p_org: id})) || 'vaad'; } catch (e) { SA.kind = 'vaad'; }
+  if (SA.kind === 'shul' && typeof shulOn === 'function') shulOn();
   saBanner();
   $('saasAdminBtn').classList.toggle('sa-off', !SA.admin);
   document.body.classList.toggle('sa-admin', !!SA.admin);
   $('saasSwitchBtn').classList.toggle('sa-off', !(SA.orgs.length > 1 || SA.admin));
-  document.title = (d.name || 'ועד בית') + ' — ניהול ועד בית';
+  document.title = (d.name || 'ועד בית') + (SA.kind === 'shul' ? ' — ניהול בית כנסת' : ' — ניהול ועד בית');
   SA.lastSnap = '';
   await saMailStatus();
   startAdmin(); // הטעינה עצמה כותבת הגדרות (ברירות מחדל) — זה לא שינוי של המשתמש
@@ -5357,6 +5420,7 @@ function saShowAdmin() {
 function saAdminBack() { if (_started) { document.body.classList.remove('locked'); $('saasScreen').innerHTML = ''; } else saShowOrgs(); }
 async function saAdminLoad() {
   try { SA.codes = await saRpc('admin_org_codes'); } catch (e) { SA.codes = SA.codes || {}; }
+  try { SA.kinds = await saRpc('admin_org_kinds'); } catch (e) { SA.kinds = SA.kinds || {}; }
   try { SA.adminView = await saRpc('admin_orgs'); } catch (e) { $('saAdm').innerHTML = '<div class="alert alert-bad">' + esc(e.message) + '</div><button class="btn btn-ghost" onclick="saAdminBack()">⬅ חזרה</button>'; return; }
   saAdminRender();
 }
@@ -5418,7 +5482,7 @@ function saAdminRender() {
     (_started ? btn('⬅ חזרה לוועד', 'saAdminBack()', 'btn-outline') : (SA.orgs.length ? btn('🏢 הוועדים שלי', 'saShowOrgs()', 'btn-outline') : '')) + btn('🔒 יציאה', 'saasLogout()') + '</div></div>' +
     '<div id="saDlg"></div><div id="saLeads"></div><div id="saCalls"></div>' +
     (L.length ? '<div style="overflow-x:auto"><table class="sa-tbl"><thead><tr><th>ועד</th><th>משתמשים</th><th>מנוי עד</th><th>מצב</th><th>נתונים</th><th></th></tr></thead><tbody>' +
-      L.map(o => '<tr><td>' + ((SA.codes || {})[o.id] ? '<div style="float:left;text-align:center;margin-right:8px"><div title="קוד הוועד בטלפון" style="font-size:20px;font-weight:900;letter-spacing:2px;color:#0E3B33;background:#C6E86B;border-radius:8px;padding:2px 10px" dir="ltr">' + (SA.codes || {})[o.id] + '</div>' + btn('🔢 שנה', "saChangeCode('" + o.id + "')") + '</div>' : '') + '<b>' + esc(o.name) + '</b>' + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
+      L.map(o => '<tr><td>' + ((SA.codes || {})[o.id] ? '<div style="float:left;text-align:center;margin-right:8px"><div title="קוד הוועד בטלפון" style="font-size:20px;font-weight:900;letter-spacing:2px;color:#0E3B33;background:#C6E86B;border-radius:8px;padding:2px 10px" dir="ltr">' + (SA.codes || {})[o.id] + '</div>' + btn('🔢 שנה', "saChangeCode('" + o.id + "')") + '</div>' : '') + '<b>' + esc(o.name) + '</b> ' + ((SA.kinds || {})[o.id] === 'shul' ? '<span class="badge" style="background:#e9e3f7;color:#5146d8;cursor:pointer" title="לחץ לשינוי הסוג" onclick="saSetKind(\'' + o.id + '\',\'vaad\')">🕍 בית כנסת</span>' : '<span class="badge" style="background:#e8f0f8;color:#2c5f8a;cursor:pointer" title="לחץ לשינוי הסוג" onclick="saSetKind(\'' + o.id + '\',\'shul\')">🏢 ועד בית</span>') + (o.notes ? '<div class="small muted" style="white-space:pre-wrap">' + esc(o.notes) + '</div>' : '') + '<div class="small muted">נפתח ' + dmy(new Date(o.created_at)) + '</div></td>' +
         '<td>' + (o.members.length ? o.members.map(m => '<div style="white-space:nowrap">👤 <span dir="ltr">' + esc(m.username) + '</span> ' + btn('🔑', "saSetPass('" + m.user_id + "','" + esc(m.username) + "')") + btn('✕', "saDelUser('" + o.id + "','" + m.user_id + "','" + esc(m.username) + "')") + '</div>').join('') : '<span class="muted small">אין משתמשים</span>') +
           '<div>' + btn('➕ משתמש', "saAddUser('" + o.id + "')") + '</div></td>' +
         '<td>' + pd(o) + '<div style="margin-top:3px;white-space:nowrap">' + btn('+חודש', "saExtend('" + o.id + "',1)") + btn('+שנה', "saExtend('" + o.id + "',12)") + btn('📅', "saEditOrg('" + o.id + "')") + '</div></td>' +
@@ -5445,7 +5509,7 @@ const saAddMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() +
 const saGenPass = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let t = ''; const r = new Uint32Array(10); crypto.getRandomValues(r); r.forEach(v => t += ch[v % ch.length]); return t; };
 function saUserFromMail() { const u = $('sdUser'); if (u && !u.dataset.manual) u.value = $('sdEmail').value.trim().toLowerCase(); }
 function saNewOrg() {
-  saDlg('➕ ועד חדש', '<div class="form-grid">' + saFld('sdName', 'שם הוועד', '', 'text', 'placeholder="ועד בית הרצל 12 בני ברק"') +
+  saDlg('➕ ועד / בית כנסת חדש', '<div class="form-grid">' + '<div class="form-row full"><label>סוג</label><select id="sdKind"><option value="vaad">🏢 ועד בית</option><option value="shul">🕍 בית כנסת</option></select></div>' + saFld('sdName', 'שם', '', 'text', 'placeholder="ועד בית הרצל 12 בני ברק / בית כנסת אהל משה"') +
     saFld('sdUntil', 'מנוי בתוקף עד', ymd(saAddMonths(today(), 12)), 'date') +
     saFld('sdEmail', '📧 מייל של הוועד — יקבל את כל הפרטים', '', 'email', 'dir="ltr" placeholder="vaad@gmail.com" oninput="saUserFromMail()"') +
     saFld('sdUser', 'שם משתמש לכניסה (ברירת מחדל: המייל)', '', 'text', 'dir="ltr" placeholder="המייל של הוועד" oninput="this.dataset.manual=this.value?1:\'\'"') + saFld('sdPass', 'סיסמה ראשונית', saGenPass(), 'text', 'dir="ltr"') +
@@ -5459,17 +5523,26 @@ function saNewOrg() {
     if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error('כתובת המייל לא תקינה');
     const notes = $('sdNotes').value + (mail && !$('sdNotes').value.includes(mail) ? ($('sdNotes').value ? '\n' : '') + 'מייל: ' + mail : '');
     const id = await saRpc('admin_upsert_org', {p_id: null, p_name: name, p_paid_until: $('sdUntil').value || null, p_active: true, p_notes: notes});
+    const kind = $('sdKind').value;
+    if (kind === 'shul') { try { await saRpc('admin_set_org_kind', {p_org: id, p_kind: 'shul'}); } catch (e) { toast('⚠️ לא הצלחתי לסמן כבית כנסת: ' + e.message, true); } }
     if (u) {
       try { await saFn({action: 'createUser', orgId: id, username: u, password: p}); }
       catch (e) { toast('⚠️ הוועד "' + name + '" נוצר, אבל המשתמש לא: ' + e.message + ' — אפשר להוסיף משתמש מהטבלה (➕ משתמש).', true); return; }
     }
     let sent = '';
-    if (mail) { try { await saSendWelcome(id, name, mail, u, u ? p : '', $('sdUntil').value); sent = ' · 📧 הפרטים נשלחו ל-' + mail; } catch (e) { sent = ' · ⚠️ המייל לא נשלח: ' + e.message; } }
+    if (mail) { try { await saSendWelcome(id, name, mail, u, u ? p : '', $('sdUntil').value, kind); sent = ' · 📧 הפרטים נשלחו ל-' + mail; } catch (e) { sent = ' · ⚠️ המייל לא נשלח: ' + e.message; } }
     toast('✅ הוועד "' + name + '" נוצר' + (u ? ' · משתמש: ' + u : '') + sent, sent.includes('⚠️'));
   });
 }
 /* ════════ מייל "ברוכים הבאים" לוועד חדש: אתר, משתמש וסיסמה, קוד ועד, קו טלפון, איך מתחילים ════════ */
-async function saSendWelcome(orgId, name, to, user, pass, until) {
+async function saSetKind(orgId, kind) {
+  const o = saOrgById(orgId);
+  askConfirm('לשנות את "' + (o ? o.name : '') + '" ל' + (kind === 'shul' ? '🕍 בית כנסת' : '🏢 ועד בית') + '? הנתונים לא משתנים — רק המונחים והתוספות באתר ובטלפון.', async () => {
+    try { await saRpc('admin_set_org_kind', {p_org: orgId, p_kind: kind}); toast('✅ עודכן'); saAdminLoad(); } catch (e) { toast('❌ ' + e.message, true); }
+  });
+}
+async function saSendWelcome(orgId, name, to, user, pass, until, kind) {
+  if (kind == null) { try { kind = (await saRpc('admin_org_kinds'))[orgId]; } catch (e) {} }
   let code = '', line = '';
   try { code = (await saRpc('admin_org_codes'))[orgId] || ''; } catch (e) {}
   try { line = (await saRpc('admin_ivr_config')).line || ''; } catch (e) {}
@@ -5497,7 +5570,8 @@ async function saSendWelcome(orgId, name, to, user, pass, until) {
     '<p>בהצלחה!<br>ועד חכם</p></div></div>';
   const text = 'ברוכים הבאים לוועד חכם — ' + name + '\nאתר: ' + site + (user ? '\nשם משתמש: ' + user : '') + (pass ? '\nסיסמה: ' + pass : '') + (code ? '\nקוד הוועד: ' + code : '') + (lineF ? '\nקו הטלפון: ' + lineF : '');
   const replyTo = (SA.sess && SA.sess.user && SA.sess.user.email && !/@vaad\.user$/.test(SA.sess.user.email)) ? SA.sess.user.email : '';
-  await saMailFn({orgId, to, subject: 'ברוכים הבאים לוועד חכם — פרטי הכניסה של ' + name, html, text, fromName: 'ועד חכם', replyTo});
+  const tt = x => kind === 'shul' && typeof shulTerm === 'function' ? shulTerm(x) : x;
+  await saMailFn({orgId, to, subject: 'ברוכים הבאים לוועד חכם — פרטי הכניסה של ' + name, html: tt(html), text: tt(text), fromName: 'ועד חכם', replyTo});
 }
 function saSendDetails(id) {
   const o = (SA.adminView || []).find(x => x.id === id); if (!o) return;
@@ -5669,7 +5743,7 @@ function ivrSnapshot() {
     fin.fc = {y: X.year, inc: r2(X.inc.val), exp: ex, tot: r2(X.expTot), net: r2(X.net), basis: X.inc.basis || ''}; } catch (e) {}
   const tasks = (S.tasks || []).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 9).map(t => [t.id, taskLabel(t).replace(/🎙/g, '').slice(0, 120), t.due, t.rec || '']);
   const snap = {v: 1, name: S.settings.orgName || (SA.org && SA.org.name) || 'ועד הבית', fee: S.settings.defaultFee || 0, pin: cfg.pin, payOn: cfg.payOn !== false, mailOn: cfg.mailOn !== false, finMail: Object.fromEntries(Object.keys(IVR_DEF.finMail).map(k => [k, ivFmOn(cfg, k)])),
-    updOn: cfg.updOn !== false, msgOn: cfg.msgOn !== false, txt: cfg.txt && Object.keys(cfg.txt).length ? cfg.txt : null, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
+    kind: SA.kind || 'vaad', zmanim: SA.kind === 'shul' ? (S.settings.zmanim || '') : '', updOn: cfg.updOn !== false, msgOn: cfg.msgOn !== false, txt: cfg.txt && Object.keys(cfg.txt).length ? cfg.txt : null, updAuto: !!cfg.updAuto, vRetry: +cfg.vRetry || 0, vGap: +cfg.vGap || 10, vLine: cfg.vLine !== false, vaadMail: vaadEmails(), vaad: cfg.vaad.map(ivrPhone).filter(Boolean).map(p => [p, (cfg.vaadN || {})[p] || '']), bank: cfg.bank && (cfg.bank.acc || cfg.bank.text) ? cfg.bank : null, mosad: String(cfg.mosad || '').replace(/\D/g, ''), ann: cfg.ann && cfg.ann.text ? cfg.ann : null, mailFrom: saFromName(), replyTo: S.settings.emailReplyTo || '', res, fin, tasks};
   return {snap, phones};
 }
 const IVR = {timer: null, busy: false, hash: '', info: null, every: null};
@@ -6102,6 +6176,175 @@ function helpGo(tab, text, click) {
     if (click && el.tagName === 'BUTTON') setTimeout(() => el.click(), 450);
   }, 120);
 }
+
+/* ═══════════ בית כנסת: מונחים, נדרים, יארצייטים, זמני תפילות ═══════════ */
+const isShul = () => (typeof SA !== 'undefined' && SA && SA.kind === 'shul') || !!(S.settings && S.settings.orgKind === 'shul');
+/* מונחים — מהארוך לקצר, כדי ש"ועד הבית" יוחלף לפני "ועד" */
+const SHUL_TERMS = [['ניהול ועד בית', 'ניהול בית כנסת'], ['דמי ועד הבית', 'דמי החבר'], ['דמי ועד בית', 'דמי חבר'], ['לוועד הבית', 'לבית הכנסת'], ['מוועד הבית', 'מבית הכנסת'], ['שוועד הבית', 'שבית הכנסת'], ['וועד הבית', 'ובית הכנסת'], ['לוועד בית', 'לבית כנסת'], ['וועד בית', 'ובית כנסת'], ['ועד הבית', 'בית הכנסת'], ['ועד בית', 'בית כנסת'], ['קוד הוועד', 'קוד בית הכנסת'], ['קוד ועד', 'קוד בית כנסת'],
+  ['דמי הוועד', 'דמי החבר'], ['דמי ועד', 'דמי חבר'], ['חברי הוועד', 'הגבאים'], ['חברי ועד', 'גבאים'], ['חבר הוועד', 'הגבאי'], ['חבר ועד', 'גבאי'], ['תפריט הוועד', 'תפריט הגבאים'],
+  ['לוועד', 'לגבאים'], ['מהוועד', 'מהגבאים'], ['שהוועד', 'שהגבאים'], ['והוועד', 'והגבאים'], ['הוועד', 'הגבאים'],
+  ['הדיירים', 'המתפללים'], ['דיירים', 'מתפללים'], ['הדייר', 'המתפלל'], ['דייר', 'מתפלל'],
+  ['הדירות', 'המקומות'], ['דירות', 'מקומות'], ['הדירה', 'המקום'], ['דירה', 'מקום'], ['בבניין', 'בבית הכנסת'], ['הבניין', 'בית הכנסת'], ['בניין', 'בית כנסת'], ['🏠', '🪑']];
+const SHUL_RX = /ועד|דייר|דיר[הות]|בניין|🏠/;
+function shulTerm(s) {
+  if (s == null) return s;
+  let t = String(s); if (!SHUL_RX.test(t)) return t;
+  for (const [a, b] of SHUL_TERMS) if (t.includes(a)) t = t.split(a).join(b);
+  return t;
+}
+const term = s => (s == null || !isShul()) ? s : shulTerm(s);
+const termAny = x => typeof x === 'string' ? term(x) : (x && typeof x === 'object' && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' ? term(v) : v])) : x;
+function termNode(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { const p = root.parentNode; if (p && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) && !(p.closest && p.closest('[data-noterm]'))) { const t = term(root.nodeValue); if (t !== root.nodeValue) root.nodeValue = t; } return; }
+  if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName) || root.hasAttribute('data-noterm')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => { const p = n.parentNode; return !p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('[data-noterm]')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }});
+  let n; while ((n = w.nextNode())) { const t = term(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  root.querySelectorAll('[placeholder],[title]').forEach(e => ['placeholder', 'title'].forEach(a => { const v = e.getAttribute(a); if (v) { const t = term(v); if (t !== v) e.setAttribute(a, t); } }));
+}
+let _termObs = null;
+function shulOn() {
+  document.body.classList.add('shul');
+  termNode(document.body); document.title = term(document.title);
+  const opt = {childList: true, subtree: true, characterData: true};
+  _termObs = new MutationObserver(ms => { _termObs.disconnect(); ms.forEach(m => { if (m.type === 'characterData') termNode(m.target); else m.addedNodes.forEach(termNode); }); _termObs.observe(document.body, opt); });
+  _termObs.observe(document.body, opt);
+  // טקסטים שנבנים כמחרוזת (מיילים, הדפסות, דף אישי, מודעות)
+  ['buildEmail', 'noticeHtml', 'tenantPageHtml', 'stPage', 'stPageShort', 'debtMsg'].forEach(fn => { const o = window[fn]; if (typeof o === 'function' && !o._t) { const w = function () { return termAny(o.apply(this, arguments)); }; w._t = 1; window[fn] = w; } });
+}
+
+/* ─── נדרים / חיובים חד-פעמיים ─── */
+const ALIYOT = ['כהן', 'לוי', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'מפטיר', 'אחרון', 'פתיחה', 'הגבהה', 'גלילה', 'חתן תורה', 'חתן בראשית', 'מי שבירך', 'תרומה', 'הקדשה', 'קידוש'];
+function pledgeSection(r) {
+  const L = (r.pledges || []).slice().sort((a, b) => b.date - a.date), shul = isShul(), tot = r2(L.reduce((s, p) => s + p.amount, 0));
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px"><h3 class="sub" style="margin:0">' + (shul ? '🕍 נדרים ותרומות' : '🧾 חיובים חד-פעמיים') + (L.length ? ' (' + L.length + ' · ' + cur(tot) + ')' : '') + '</h3>' +
+    '<button class="btn btn-outline btn-sm" onclick="openPledgeModal(\'' + r.id + '\')">➕ ' + (shul ? 'רישום נדר' : 'חיוב חד-פעמי') + '</button></div>';
+  if (!L.length) return h + '<div class="hint">' + (shul ? 'נדר שנרשם נכנס לחשבון של המתפלל, ומה שלא שולם מופיע בחוב.' : 'למשל: גבייה מיוחדת לשיפוץ, או חיוב על תיקון בדירה. החיוב נכנס לחשבון, ומה שלא שולם מופיע בחוב.') + '</div>';
+  return h + '<div class="overflow-x"><table class="tbl cards"><thead><tr><th>תאריך</th><th>' + (shul ? 'על מה' : 'תיאור') + '</th><th>סכום</th><th></th></tr></thead><tbody>' +
+    L.map(p => '<tr><td data-l="תאריך">' + dmy(p.date) + '</td><td data-l="על מה">' + esc(p.what || '—') + '</td><td class="num" data-l="סכום">' + cur(p.amount) + '</td><td><button class="btn btn-ghost btn-xs" onclick="deletePledge(\'' + r.id + '\',\'' + p.id + '\')" title="מחיקה">🗑</button></td></tr>').join('') +
+    '</tbody></table></div>';
+}
+function openPledgeModal(rid) {
+  const shul = isShul();
+  $('plTitle').textContent = shul ? '🕍 רישום נדר / תרומה' : '🧾 חיוב חד-פעמי';
+  residentOptions($('plRes'), rid || '', shul ? '-- בחר מתפלל --' : '-- בחר דייר --');
+  $('plDate').value = ymd(today()); $('plAmount').value = ''; $('plWhat').value = '';
+  $('plWhatList').innerHTML = (shul ? ALIYOT : ['גבייה מיוחדת', 'שיפוץ', 'תיקון', 'קנס']).map(a => '<option value="' + esc(a) + '">').join('');
+  $('plWhatLbl').textContent = shul ? 'על מה (עלייה / תרומה)' : 'תיאור';
+  $('plDone').innerHTML = ''; openModal('pledgeModal'); setTimeout(() => (rid ? $('plWhat') : $('plRes')).focus(), 50);
+}
+function savePledge(more) {
+  const r = resById($('plRes').value); if (!r) { toast(isShul() ? 'בחר מתפלל' : 'בחר דייר', true); return; }
+  const amount = num($('plAmount').value); if (!(amount > 0)) { toast('הזן סכום', true); return; }
+  const p = {id: uid('n'), date: toDate($('plDate').value) || today(), amount: r2(amount), what: $('plWhat').value.trim()};
+  r.pledges = (r.pledges || []).concat([p]); save(); refresh();
+  const line = '✅ ' + esc(r.tenantName) + ' — ' + esc(p.what || 'נדר') + ' — ' + cur(p.amount);
+  if (more) { $('plDone').insertAdjacentHTML('afterbegin', '<div class="small">' + line + '</div>'); $('plRes').value = ''; $('plAmount').value = ''; $('plWhat').value = ''; $('plRes').focus(); }
+  else { closeModal('pledgeModal'); toast(line.replace(/<[^>]+>/g, '')); }
+}
+function deletePledge(rid, pid) {
+  const r = resById(rid); if (!r) return;
+  askConfirm('למחוק את ' + (isShul() ? 'הנדר' : 'החיוב') + '?', () => { r.pledges = (r.pledges || []).filter(p => p.id !== pid); save(); refresh(); });
+}
+
+/* ─── יארצייטים (תאריך עברי) ─── */
+const HMONTHS = [['tishri', 'תשרי'], ['heshvan', 'חשוון'], ['kislev', 'כסלו'], ['tevet', 'טבת'], ['shevat', 'שבט'], ['adar', 'אדר'], ['adar1', 'אדר א׳'], ['adar2', 'אדר ב׳'], ['nisan', 'ניסן'], ['iyar', 'אייר'], ['sivan', 'סיוון'], ['tamuz', 'תמוז'], ['av', 'אב'], ['elul', 'אלול']];
+const HM_HE = Object.fromEntries(HMONTHS), HM_EN = {Tishri: 'tishri', Heshvan: 'heshvan', Kislev: 'kislev', Tevet: 'tevet', Shevat: 'shevat', Adar: 'adar', 'Adar I': 'adar1', 'Adar II': 'adar2', Nisan: 'nisan', Iyar: 'iyar', Sivan: 'sivan', Tamuz: 'tamuz', Av: 'av', Elul: 'elul'};
+const HDAYS = ['', 'א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳', 'י״א', 'י״ב', 'י״ג', 'י״ד', 'ט״ו', 'ט״ז', 'י״ז', 'י״ח', 'י״ט', 'כ׳', 'כ״א', 'כ״ב', 'כ״ג', 'כ״ד', 'כ״ה', 'כ״ו', 'כ״ז', 'כ״ח', 'כ״ט', 'ל׳'];
+const RELS = ['אב', 'אם', 'אח', 'אחות', 'בן', 'בת', 'בעל', 'אשה', 'סב', 'סבתא', 'חותן', 'חותנת', 'אחר'];
+let _hfmt = null;
+function hebOf(d) {
+  try { _hfmt = _hfmt || new Intl.DateTimeFormat('en-u-ca-hebrew', {day: 'numeric', month: 'long', year: 'numeric'});
+    const P = {}; _hfmt.formatToParts(d).forEach(x => P[x.type] = x.value);
+    return {d: +P.day, m: HM_EN[P.month] || '', y: +P.year};
+  } catch (e) { return null; }
+}
+const hebLabel = (d, m) => HDAYS[d] + ' ב' + (HM_HE[m] || '');
+/** יארצייטים ב-N הימים הקרובים. בשנה מעוברת, נפטר ב"אדר" — מוצגים אדר א׳ ואדר ב׳ (המנהג — לבירור עם הרב) */
+function upcomingYahr(days) {
+  const out = [], t0 = today();
+  for (let i = 0; i <= days; i++) {
+    const dt = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i, 12), h = hebOf(dt); if (!h) return [];
+    const nx = hebOf(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1, 12));
+    S.residents.forEach(r => (r.yahr || []).forEach(y => {
+      let mOk = y.m === h.m, note = '';
+      if (!mOk && y.m === 'adar' && (h.m === 'adar1' || h.m === 'adar2')) { mOk = true; note = 'שנה מעוברת — ' + HM_HE[h.m] + ' (המנהג לבירור עם הרב)'; }
+      if (!mOk && (y.m === 'adar1' || y.m === 'adar2') && h.m === 'adar') mOk = true;
+      if (!mOk) return;
+      let dOk = y.d === h.d;
+      if (!dOk && y.d === 30 && h.d === 29 && nx && nx.d === 1) { dOk = true; note = (note ? note + ' · ' : '') + 'אין ל׳ ב' + HM_HE[h.m] + ' השנה (לבירור עם הרב)'; }
+      if (dOk) out.push({date: dt, r, y, note, h});
+    }));
+  }
+  return out;
+}
+function yahrSection(r) {
+  if (!isShul() && !(r.yahr || []).length) return '';
+  const L = r.yahr || [];
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px"><h3 class="sub" style="margin:0">🕯 יארצייטים' + (L.length ? ' (' + L.length + ')' : '') + '</h3>' +
+    '<button class="btn btn-outline btn-sm" onclick="openYahrModal(\'' + r.id + '\')">➕ הוספת יארצייט</button></div>';
+  if (!L.length) return h + '<div class="hint">רושמים את שם הנפטר ואת תאריך הפטירה העברי. לפני התאריך נוצרת משימה לגבאים, עם תזכורת במייל.</div>';
+  return h + L.map(y => '<div class="list-item" style="margin-top:6px"><div><div class="t">🕯 ' + esc(y.name) + (y.rel ? ' <span class="muted">(' + esc(y.rel) + ')</span>' : '') + '</div><div class="s">' + hebLabel(y.d, y.m) + (y.notes ? ' · ' + esc(y.notes) : '') + '</div></div>' +
+    '<div style="display:flex;gap:4px"><button class="btn btn-ghost btn-xs" onclick="openYahrModal(\'' + r.id + '\',\'' + y.id + '\')">✏️</button><button class="btn btn-ghost btn-xs" onclick="deleteYahr(\'' + r.id + '\',\'' + y.id + '\')">🗑</button></div></div>').join('');
+}
+let _yz = null;
+function openYahrModal(rid, yid) {
+  const r = resById(rid); if (!r) return; const y = (r.yahr || []).find(x => x.id === yid) || {d: 1, m: 'tishri', name: '', rel: '', notes: ''};
+  _yz = {rid, yid: yid || null};
+  $('yzWho').textContent = r.tenantName;
+  $('yzName').value = y.name; $('yzRel').innerHTML = '<option value="">—</option>' + RELS.map(x => '<option' + (x === y.rel ? ' selected' : '') + '>' + x + '</option>').join('');
+  $('yzDay').innerHTML = HDAYS.slice(1).map((x, i) => '<option value="' + (i + 1) + '"' + (i + 1 === y.d ? ' selected' : '') + '>' + x + '</option>').join('');
+  $('yzMonth').innerHTML = HMONTHS.map(([k, v]) => '<option value="' + k + '"' + (k === y.m ? ' selected' : '') + '>' + v + '</option>').join('');
+  $('yzNotes').value = y.notes || ''; $('yzGreg').value = ''; $('yzSunset').checked = false; $('yzConv').textContent = '';
+  openModal('yahrModal');
+}
+function yzConvert() {
+  const d = toDate($('yzGreg').value); if (!d) { toast('בחר תאריך לועזי', true); return; }
+  const dd = $('yzSunset').checked ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  const h = hebOf(dd); if (!h) { toast('הדפדפן לא תומך בהמרה — בחר ידנית', true); return; }
+  $('yzDay').value = String(h.d); $('yzMonth').value = h.m; $('yzConv').textContent = '= ' + hebLabel(h.d, h.m) + ' ' + h.y;
+}
+function saveYahr() {
+  const r = resById(_yz && _yz.rid); if (!r) return;
+  const name = $('yzName').value.trim(); if (!name) { toast('הזן את שם הנפטר', true); return; }
+  const y = {id: _yz.yid || uid('y'), name, rel: $('yzRel').value, d: +$('yzDay').value, m: $('yzMonth').value, notes: $('yzNotes').value.trim()};
+  r.yahr = (r.yahr || []).filter(x => x.id !== y.id).concat([y]);
+  closeModal('yahrModal'); save(); yahrTasks(); refresh(); toast('🕯 נשמר: ' + name + ' — ' + hebLabel(y.d, y.m));
+}
+function deleteYahr(rid, yid) { const r = resById(rid); if (!r) return; askConfirm('למחוק את היארצייט?', () => { r.yahr = (r.yahr || []).filter(x => x.id !== yid); save(); refresh(); }); }
+/** משימה לגבאים לפני כל יארצייט (פעם אחת לכל שנה) — עם התזכורות הרגילות של המשימות במייל */
+function yahrTasks() {
+  if (!S.residents.some(r => (r.yahr || []).length) || (typeof SA !== 'undefined' && SA.readOnly)) return;
+  const days = +(S.settings.yahrDays != null ? S.settings.yahrDays : 7); if (!(days > 0)) return;
+  S.tasks = S.tasks || []; let n = 0;
+  upcomingYahr(days).forEach(x => {
+    const id = 'yz_' + x.y.id + '_' + x.h.y; if (S.tasks.some(t => t.id === id)) return;
+    S.tasks.push({id, title: '🕯 יארצייט — ' + x.y.name + (x.y.rel ? ' (' + x.y.rel + ' של ' + x.r.tenantName + ')' : ' — ' + x.r.tenantName) + ' — ' + hebLabel(x.h.d, x.h.m) + (x.note ? ' · ' + x.note : ''),
+      due: ymd(x.date), rid: x.r.id, note: 'נוצרה אוטומטית מרשימת היארצייטים', to: typeof vaadEmails === 'function' ? vaadEmails() : '', done: false, created: ymd(today())}); n++;
+  });
+  if (n) { if (typeof tasksChanged === 'function') tasksChanged(); else save(); }
+}
+function yahrMsg(x) { return 'שלום ' + x.r.tenantName + ', תזכורת: היארצייט של ' + x.y.name + (x.y.rel ? ' (' + x.y.rel + ')' : '') + ' חל ב' + hebLabel(x.h.d, x.h.m) + ', ' + ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'][x.date.getDay()] + ' ' + dmy(x.date) + '. ' + (S.settings.orgName || ''); }
+function shulBoxHtml() {
+  if (!isShul()) return '';
+  const U = upcomingYahr(30);
+  let h = '<div class="card" style="padding:14px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="sec" style="margin:0">🕍 בית הכנסת</h2>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-green btn-sm" onclick="openPledgeModal()">🕍 רישום נדרים</button><button class="btn btn-outline btn-sm" onclick="switchTab(\'settings\');setTimeout(()=>$(\'setZmanim\')&&$(\'setZmanim\').scrollIntoView({block:\'center\'}),200)">🕰 זמני תפילות</button></div></div>';
+  h += '<h3 class="sub" style="margin-top:10px">🕯 יארצייטים ב-30 הימים הקרובים</h3>';
+  if (!U.length) h += '<div class="muted small">אין יארצייטים בחודש הקרוב. מוסיפים יארצייט בכרטיס של המתפלל.</div>';
+  else h += U.map(x => { const ph = String(x.r.phone || x.r.phone2 || '').replace(/\D/g, '').replace(/^0/, '972');
+    return '<div class="list-item" style="margin-top:6px"><div><div class="t">' + dmy(x.date) + ' · ' + hebLabel(x.h.d, x.h.m) + ' — 🕯 ' + esc(x.y.name) + '</div><div class="s">' + esc(x.r.tenantName) + (x.y.rel ? ' (' + esc(x.y.rel) + ')' : '') + (x.note ? ' · ⚠️ ' + esc(x.note) : '') + '</div></div>' +
+      '<div style="display:flex;gap:4px;flex-wrap:wrap">' + (ph.length >= 11 ? '<a class="btn btn-wa btn-xs" target="_blank" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(yahrMsg(x)) + '">💬</a>' : '') +
+      (x.r.email ? '<a class="btn btn-outline btn-xs" href="mailto:' + esc(x.r.email) + '?subject=' + encodeURIComponent('תזכורת יארצייט — ' + x.y.name) + '&body=' + encodeURIComponent(yahrMsg(x)) + '">✉️</a>' : '') +
+      '<button class="btn btn-ghost btn-xs" onclick="openResident(\'' + x.r.id + '\')">👤</button></div></div>'; }).join('');
+  return h + '</div>';
+}
+function saveZmanim() { S.settings.zmanim = $('setZmanim').value.trim(); S.settings.yahrDays = +$('setYahrDays').value; save(); yahrTasks(); if (typeof saIvrSchedule === 'function') saIvrSchedule(1000); toast('✅ נשמר' + (S.settings.zmanim ? ' — הזמנים יושמעו גם בטלפון' : '')); }
+function renderShulSettings() { if ($('setZmanim')) { $('setZmanim').value = S.settings.zmanim || ''; $('setYahrDays').value = String(S.settings.yahrDays != null ? S.settings.yahrDays : 7); } }
+(function () {
+  const rs = window.renderSummary; if (typeof rs === 'function') window.renderSummary = function () { rs.apply(this, arguments); const b = $('shulBox'); if (b) b.innerHTML = shulBoxHtml(); if (isShul()) yahrTasks(); };
+  const st = window.renderSettings; if (typeof st === 'function') window.renderSettings = function () { st.apply(this, arguments); renderShulSettings(); };
+})();
 
 </script>
 </body>
