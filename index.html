@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612220910" data-app>
+<meta name="vaad-build" content="202612220913" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -36,6 +36,31 @@ body[data-theme="modern"] .btn{border-radius:12px}
 .theme-pick button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
 .theme-pick .tp-top{height:28px}.theme-pick .tp-body{display:flex;gap:4px;padding:8px}.theme-pick .tp-body i{flex:1;height:16px;border-radius:4px;display:block}
 .theme-pick b{display:block;padding:0 8px 8px;font-size:.85rem}
+/* ─── פריסת המסך (⚙️ ← 🎨 עיצוב האתר) ─── */
+@media (min-width:821px){
+  body[data-layout="side"] .container{max-width:1380px}
+  body[data-layout="side"] .main-card{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:22px;align-items:start}
+  body[data-layout="side"] .main-card>*{grid-column:2}
+  body[data-layout="side"] #tabBar{grid-column:1;grid-row:1 / span 50;flex-direction:column;flex-wrap:nowrap;gap:3px;border-bottom:none;border-left:2px solid var(--border);padding-left:12px;margin-bottom:0;position:sticky;top:12px}
+  body[data-layout="side"] .tab-btn{text-align:right;border-bottom:none;border-right:4px solid transparent;margin:0;padding:10px 12px;border-radius:0 8px 8px 0;font-size:.92rem}
+  body[data-layout="side"] .tab-btn.active{border-right-color:var(--accent);background:var(--accent-light)}
+  body[data-layout="side"] .tab-btn:hover{background:var(--surface2)}
+}
+body[data-layout="compact"]{font-size:14px}
+body[data-layout="compact"] .container{max-width:none;padding:10px 12px}
+body[data-layout="compact"] header{padding:8px 16px}
+body[data-layout="compact"] .card{padding:12px;margin-bottom:12px}
+body[data-layout="compact"] .stats-row{gap:8px;margin-bottom:10px}
+body[data-layout="compact"] .stat-box{padding:8px 10px}
+body[data-layout="compact"] .stat-box .stat-value{font-size:1.15rem}
+body[data-layout="compact"] .tab-btn{padding:6px 10px;font-size:.82rem}
+body[data-layout="compact"] .tbl td,body[data-layout="compact"] .tbl th{padding:4px 7px}
+body[data-layout="compact"] .btn{padding:6px 12px}
+body[data-layout="compact"] .set-card{padding:12px}
+.layout-pick{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.layout-pick button{flex:1 1 140px;border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer;padding:8px;font-family:inherit;text-align:center;font-size:.85rem;font-weight:600}
+.layout-pick button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+.layout-pick svg{display:block;margin:0 auto 4px}
 body.dark{
   --bg:#141418;--surface:#1e1e24;--surface2:#26262e;--border:#38384a;
   --text:#e8e8f0;--text2:#a6a4bc;--accent:#5b9bd0;--accent-light:#1a2a3a;
@@ -308,7 +333,7 @@ body.tenant #tenantView{display:block}
 
 <div class="container">
   <div class="stats-row" id="statsRow" data-dyn></div>
-  <div class="card">
+  <div class="card main-card">
     <div class="tab-bar" id="tabBar">
       <button class="tab-btn active" data-tab="summary" onclick="switchTab('summary')">📋 סיכום דיירים</button>
       <button class="tab-btn" data-tab="resident" onclick="switchTab('resident')">👤 כרטיס דייר</button>
@@ -718,13 +743,19 @@ body.tenant #tenantView{display:block}
         </div>
 
         <div class="set-card">
-          <h3>🎨 עיצוב האתר</h3>
+          <h3>🎨 עיצוב ופריסה</h3>
           <div class="theme-pick" id="themePick">
             <button type="button" data-t="classic" onclick="setTheme('classic')"><div class="tp-top" style="background:#2c5f8a"></div><div class="tp-body" style="background:#f7f5f0"><i style="background:#fff;border:1px solid #ddd8cc"></i><i style="background:#2d7a4f"></i></div><b>🔷 קלאסי</b></button>
             <button type="button" data-t="green" onclick="setTheme('green')"><div class="tp-top" style="background:linear-gradient(135deg,#0E3B33,#1d6b58);border-bottom:3px solid #c9a227"></div><div class="tp-body" style="background:#f3f1e8"><i style="background:#fffdf7;border:1px solid #d9d2bb"></i><i style="background:#c9a227"></i></div><b>🌿 ירוק וזהב</b></button>
             <button type="button" data-t="modern" onclick="setTheme('modern')"><div class="tp-top" style="background:linear-gradient(120deg,#5146d8,#8a4fd8)"></div><div class="tp-body" style="background:#eef1f8"><i style="background:#fff"></i><i style="background:#5146d8"></i></div><b>✨ מודרני</b></button>
           </div>
-          <div class="hint">העיצוב נשמר במחשב או בטלפון הזה בלבד. מצב כהה (🌙 בראש האתר) עובד עם כל עיצוב.</div>
+          <div class="small" style="font-weight:700;margin-top:12px">📐 פריסת המסך</div>
+          <div class="layout-pick" id="layoutPick">
+            <button type="button" data-l="top" onclick="setLayout('top')"><svg width="70" height="42" viewBox="0 0 70 42"><rect x="1" y="1" width="68" height="40" rx="4" fill="none" stroke="currentColor" opacity=".35"/><rect x="5" y="5" width="60" height="5" rx="2" fill="currentColor" opacity=".55"/><rect x="5" y="14" width="60" height="23" rx="2" fill="currentColor" opacity=".18"/></svg>לשוניות למעלה</button>
+            <button type="button" data-l="side" onclick="setLayout('side')"><svg width="70" height="42" viewBox="0 0 70 42"><rect x="1" y="1" width="68" height="40" rx="4" fill="none" stroke="currentColor" opacity=".35"/><rect x="50" y="5" width="15" height="32" rx="2" fill="currentColor" opacity=".55"/><rect x="5" y="5" width="41" height="32" rx="2" fill="currentColor" opacity=".18"/></svg>תפריט בצד</button>
+            <button type="button" data-l="compact" onclick="setLayout('compact')"><svg width="70" height="42" viewBox="0 0 70 42"><rect x="1" y="1" width="68" height="40" rx="4" fill="none" stroke="currentColor" opacity=".35"/><rect x="3" y="3" width="64" height="3" rx="1" fill="currentColor" opacity=".55"/><rect x="3" y="9" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/><rect x="3" y="14" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/><rect x="3" y="19" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/><rect x="3" y="24" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/><rect x="3" y="29" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/><rect x="3" y="34" width="64" height="3" rx="1" fill="currentColor" opacity=".22"/></svg>רחב וצפוף</button>
+          </div>
+          <div class="hint">העיצוב והפריסה נשמרים במחשב או בטלפון הזה בלבד. מצב כהה (🌙 בראש האתר) עובד עם כל עיצוב. בטלפון התפריט בצד מוצג למעלה (המסך צר מדי).</div>
         </div>
 
         <div class="set-card" style="grid-column:1/-1">
@@ -3387,7 +3418,15 @@ function setTheme(t, quiet) {
   document.querySelectorAll('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (!quiet) toast('🎨 העיצוב הוחלף');
 }
-(function () { let t = 'classic'; try { t = localStorage.getItem('vaadTheme') || 'classic'; } catch (e) {} const go = () => setTheme(t, true); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();
+const LAYOUTS = ['top', 'side', 'compact'];
+function setLayout(l, quiet) {
+  if (!LAYOUTS.includes(l)) l = 'top';
+  if (l === 'top') document.body.removeAttribute('data-layout'); else document.body.setAttribute('data-layout', l);
+  try { localStorage.setItem('vaadLayout', l); } catch (e) {}
+  document.querySelectorAll('#layoutPick button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  if (!quiet) toast('📐 הפריסה הוחלפה');
+}
+(function () { let t = 'classic', l = 'top'; try { t = localStorage.getItem('vaadTheme') || 'classic'; l = localStorage.getItem('vaadLayout') || 'top'; } catch (e) {} const go = () => { setTheme(t, true); setLayout(l, true); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();
 function toggleDark() { const d = document.body.classList.toggle('dark'); $('darkBtn').textContent = d ? '☀️ בהיר' : '🌙 כהה'; lsSet('darkMode', d ? '1' : '0'); }
 let _toastT = null, _toastT2 = null;
 function toast(msg, isErr) {
