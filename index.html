@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612270909" data-app>
+<meta name="vaad-build" content="202612271058" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -2135,8 +2135,13 @@ function trackMail(html, r, mid) {
   const base = SBC.url.replace(/\/+$/, '') + '/functions/v1/vaad-open?o=' + saasOrgId() + '&m=' + mid, link = r && r.token ? residentLink(r) : '';
   if (link) { const tr = base + '&a=c&t=' + r.token; html = html.split(esc(link)).join(esc(tr)).split(link).join(tr); }
   const ack = base + '&a=k' + (r && r.token ? '&t=' + r.token : '');
-  return html + '<div dir="rtl" style="text-align:center;margin:18px 0 6px;font-family:Arial,sans-serif"><a href="' + esc(ack) + '" style="display:inline-block;background:#2d7a4f;color:#ffffff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:bold">✅ קיבלתי, תודה</a>' +
-    '<div style="font-size:12px;color:#888;margin-top:5px">לחיצה מאשרת ל' + (typeof isShul === 'function' && isShul() ? 'גבאים' : 'ועד') + ' שקראתם את המייל</div></div>' + trackPixel(mid);
+  // הכפתור בראש המייל — בולט, ולא נבלע ב"⋯" ש-Gmail מסתיר בתחתית מיילים דומים
+  const btn = '<div dir="rtl" style="text-align:center;margin:0 0 14px;padding:10px;background:#eef7f0;border:1px solid #cfe6d6;border-radius:10px;font-family:Arial,sans-serif">' +
+    '<a href="' + esc(ack) + '" style="display:inline-block;background:#2d7a4f;color:#ffffff;padding:9px 22px;border-radius:8px;text-decoration:none;font-weight:bold">✅ קיבלתי, תודה</a>' +
+    '<div style="font-size:12px;color:#666;margin-top:5px">לחיצה מאשרת ל' + (typeof isShul === 'function' && isShul() ? 'גבאים' : 'ועד') + ' שקראתם את המייל</div></div>';
+  const bodyAt = html.search(/<body[^>]*>/i);
+  if (bodyAt >= 0) { const end = html.indexOf('>', bodyAt) + 1; return html.slice(0, end) + btn + html.slice(end) + trackPixel(mid); }
+  return btn + html + trackPixel(mid);
 }
 function trackPixel(mid) { const u = openTrackUrl(mid); return u ? '<img src="' + esc(u) + '" width="1" height="1" alt="" style="border:0;width:1px;height:1px">' : ''; }
 let OPENS = {}, _opensAt = 0, _opensBusy = false;
