@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612221044" data-app>
+<meta name="vaad-build" content="202612270858" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -2147,7 +2147,13 @@ function openCell(m) {
   if (!m.mid) return '<span class="muted small" title="נשלח לפני שהתווספה הבדיקה">לא נבדק</span>';
   const o = OPENS[m.mid];
   if (!o) return '<span class="muted small">— עדיין לא</span>';
-  const f = new Date(o[0] || o.first), n = o[2] || o.n || 1;
+  let f = new Date(o[0] || o.first), n = o[2] || o.n || 1;
+  /* שרתי מייל (למשל Gmail) טוענים את התמונה הזעירה כבר בזמן המסירה — זו לא פתיחה. מה שנטען עד 2 דקות מהשליחה לא נחשב */
+  const sent = m.ts ? new Date(m.ts) : (m.at && m.date ? new Date(ymd(m.date) + 'T' + m.at + ':00') : null), last = new Date(o[1] || o.last || f);
+  if (sent && !isNaN(sent) && f - sent < 120000) {
+    if (last - sent < 120000) return '<span class="muted small" title="שרת המייל טען את המייל בזמן המסירה — זו עדיין לא פתיחה של הדייר">— עדיין לא</span>';
+    f = last; n = Math.max(1, n - 1);
+  }
   return '<span style="color:var(--green);font-weight:700">📖 נפתח</span> <span class="small">' + dmy(f) + ' ' + f.toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + (n > 1 ? ' · ' + n + ' פעמים' : '') + '</span>';
 }
 const nowHM = () => new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
@@ -2902,7 +2908,7 @@ async function frSendAll() {
       try {
         const mid = r.id ? uid('m') : '';
         await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + R.html + (mid ? trackPixel(mid) : ''), text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
-        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'finance', mid, channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
+        ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), ts: new Date().toISOString(), kind: 'finance', mid, channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
         lg.insertAdjacentHTML('beforeend', '<div class="st-ok small">✓ ' + esc(r.apt + ' ' + r.tenantName) + '</div>');
       } catch (e) { bad++; lg.insertAdjacentHTML('beforeend', '<div class="st-err small">✗ ' + esc(r.apt + ' ' + r.tenantName) + ': ' + esc(e.message) + '</div>'); if (/quota|limit/i.test(e.message)) break; }
       btn.textContent = 'שולח… ' + (ok + bad) + '/' + rec.length;
@@ -4101,7 +4107,7 @@ async function sendEmailTo(r) {
   const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: m.html + trackPixel(mid), text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
   S.settings.lastEmailed[r.id] = new Date().toISOString();
   const c = calcOf(r);
-  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), kind: 'statement', mid, channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
+  S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), ts: new Date().toISOString(), kind: 'statement', mid, channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
   save();
   return d;
 }
