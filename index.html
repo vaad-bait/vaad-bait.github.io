@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612270858" data-app>
+<meta name="vaad-build" content="202612270904" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -2118,7 +2118,7 @@ function renderResident() {
   if (mails.some(m => m.mid)) loadOpens();
   h += mails.length ? '<div class="overflow-x"><table class="tbl"><thead><tr><th>תאריך</th><th>מה נשלח</th><th>פרטים</th><th>הדייר ראה? <a href="#" title="רענן" onclick="loadOpens(true);return false">🔄</a></th></tr></thead><tbody>' +
       mails.slice().sort((x, y) => y.date - x.date).map(m => { const k = mailKind(m); return '<tr><td style="white-space:nowrap">' + dmy(m.date) + (m.at ? ' <span class="muted small">' + esc(m.at) + '</span>' : '') + '</td><td style="white-space:nowrap">' + k.label + '</td><td class="small">' + esc(k.detail) + '</td><td style="white-space:nowrap">' + openCell(m) + '</td></tr>'; }).join('') +
-      '</tbody></table></div><div class="hint small" style="margin-bottom:8px">"הדייר ראה" — אינדיקציה בלבד: יש תוכנות מייל שחוסמות תמונות (ואז מייל שנפתח יופיע "עדיין לא"), ויש שטוענות אותן לבד (ואז יופיע "נפתח" גם בלי קריאה).</div>'
+      '</tbody></table></div><div class="hint small" style="margin-bottom:8px">"הדייר ראה": <b>✅ אישר קבלה</b> — לחץ "קיבלתי" במייל (ודאי) · <b>🔗 נכנס לפירוט</b> — לחץ על הקישור במייל (ודאי) · <b>📖 כנראה נפתח</b> — תוכנת המייל טענה את המייל (לא ודאי) · <b>📨 עדיין לא</b> — אין סימן שנפתח (יש תוכנות שחוסמות את הבדיקה).</div>'
     : '<div class="muted small" style="margin-bottom:8px">עדיין לא נשלחו מיילים לדייר הזה' + (r.email ? '' : ' (אין לו כתובת מייל)') + '.</div>';
   if (talks.length) h += '<h3 class="sub">💬 יומן תקשורת</h3>' + talks.map(commItem).join('');
   div.innerHTML = h;
@@ -2128,6 +2128,15 @@ function renderResident() {
 function openTrackUrl(mid) {
   if (SAAS) return (typeof SBC !== 'undefined' && SBC.url && saasOrgId()) ? SBC.url.replace(/\/+$/, '') + '/functions/v1/vaad-open?o=' + saasOrgId() + '&m=' + mid : '';
   return ownScriptReady() ? S.settings.emailUrl + '?open=' + mid : '';
+}
+/** מייל לדייר: הקישור לפירוט עובר דרך השרת (כדי לדעת שנכנס), כפתור "✅ קיבלתי", ותמונה זעירה */
+function trackMail(html, r, mid) {
+  if (!SAAS || typeof SBC === 'undefined' || !SBC.url || !saasOrgId()) return html + trackPixel(mid);
+  const base = SBC.url.replace(/\/+$/, '') + '/functions/v1/vaad-open?o=' + saasOrgId() + '&m=' + mid, link = r && r.token ? residentLink(r) : '';
+  if (link) { const tr = base + '&a=c&t=' + r.token; html = html.split(esc(link)).join(esc(tr)).split(link).join(tr); }
+  const ack = base + '&a=k' + (r && r.token ? '&t=' + r.token : '');
+  return html + '<div dir="rtl" style="text-align:center;margin:18px 0 6px;font-family:Arial,sans-serif"><a href="' + esc(ack) + '" style="display:inline-block;background:#2d7a4f;color:#ffffff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:bold">✅ קיבלתי, תודה</a>' +
+    '<div style="font-size:12px;color:#888;margin-top:5px">לחיצה מאשרת ל' + (typeof isShul === 'function' && isShul() ? 'גבאים' : 'ועד') + ' שקראתם את המייל</div></div>' + trackPixel(mid);
 }
 function trackPixel(mid) { const u = openTrackUrl(mid); return u ? '<img src="' + esc(u) + '" width="1" height="1" alt="" style="border:0;width:1px;height:1px">' : ''; }
 let OPENS = {}, _opensAt = 0, _opensBusy = false;
@@ -2145,16 +2154,20 @@ async function loadOpens(force) {
 }
 function openCell(m) {
   if (!m.mid) return '<span class="muted small" title="נשלח לפני שהתווספה הבדיקה">לא נבדק</span>';
-  const o = OPENS[m.mid];
-  if (!o) return '<span class="muted small">— עדיין לא</span>';
-  let f = new Date(o[0] || o.first), n = o[2] || o.n || 1;
+  const o = OPENS[m.mid], tm = d => dmy(d) + ' ' + d.toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
+  if (!o) return '<span class="muted small" title="המייל נשלח. עוד לא ידוע שנפתח">📨 נשלח — עדיין לא</span>';
+  const ack = o[4] ? new Date(o[4]) : null, clk = o[3] ? new Date(o[3]) : null;
+  if (ack) return '<span style="color:var(--green);font-weight:700" title="הדייר לחץ על &quot;קיבלתי&quot; במייל — ודאי">✅ אישר קבלה</span> <span class="small">' + tm(ack) + '</span>';
+  if (clk) return '<span style="color:var(--green);font-weight:700" title="הדייר לחץ על הקישור לפירוט במייל — ודאי שקרא">🔗 נכנס לפירוט</span> <span class="small">' + tm(clk) + '</span>';
+  let n = o[2] != null ? +o[2] : (o.n || 1); if (!(n > 0)) return '<span class="muted small">📨 נשלח — עדיין לא</span>';
+  let f = new Date(o[0] || o.first);
   /* שרתי מייל (למשל Gmail) טוענים את התמונה הזעירה כבר בזמן המסירה — זו לא פתיחה. מה שנטען עד 2 דקות מהשליחה לא נחשב */
   const sent = m.ts ? new Date(m.ts) : (m.at && m.date ? new Date(ymd(m.date) + 'T' + m.at + ':00') : null), last = new Date(o[1] || o.last || f);
   if (sent && !isNaN(sent) && f - sent < 120000) {
-    if (last - sent < 120000) return '<span class="muted small" title="שרת המייל טען את המייל בזמן המסירה — זו עדיין לא פתיחה של הדייר">— עדיין לא</span>';
+    if (last - sent < 120000) return '<span class="muted small" title="שרת המייל טען את המייל בזמן המסירה — זו עדיין לא פתיחה של הדייר">📨 נמסר — עדיין לא נפתח</span>';
     f = last; n = Math.max(1, n - 1);
   }
-  return '<span style="color:var(--green);font-weight:700">📖 נפתח</span> <span class="small">' + dmy(f) + ' ' + f.toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'}) + (n > 1 ? ' · ' + n + ' פעמים' : '') + '</span>';
+  return '<span style="color:#b7791f;font-weight:700" title="תוכנת המייל טענה את התמונה במייל — כנראה נפתח (לא ודאי)">📖 כנראה נפתח</span> <span class="small">' + tm(f) + (n > 1 ? ' · ' + n + ' פעמים' : '') + '</span>';
 }
 const nowHM = () => new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
 function mailKind(m) {
@@ -2907,7 +2920,7 @@ async function frSendAll() {
     for (const r of rec) {
       try {
         const mid = r.id ? uid('m') : '';
-        await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + R.html + (mid ? trackPixel(mid) : ''), text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
+        await postEmail({action: 'send', to: r.email, subject: R.subject, html: (r.tenantName ? '<p dir="rtl" style="font-family:Arial;font-size:15px">שלום ' + esc(r.tenantName) + ',</p>' : '') + (mid ? trackMail(R.html, r, mid) : R.html), text: (r.tenantName ? 'שלום ' + r.tenantName + ',\n\n' : '') + R.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
         ok++; if (r.id) S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), ts: new Date().toISOString(), kind: 'finance', mid, channel: 'מייל', result: 'למידע', note: 'נשלח דוח כספי: ' + P.label});
         lg.insertAdjacentHTML('beforeend', '<div class="st-ok small">✓ ' + esc(r.apt + ' ' + r.tenantName) + '</div>');
       } catch (e) { bad++; lg.insertAdjacentHTML('beforeend', '<div class="st-err small">✗ ' + esc(r.apt + ' ' + r.tenantName) + ': ' + esc(e.message) + '</div>'); if (/quota|limit/i.test(e.message)) break; }
@@ -4104,7 +4117,7 @@ async function sendEmailTo(r) {
   if (!r.token) { r.token = makeToken(); save(); } // קישור אישי לפירוט המלא
   const m = buildEmail(r);
   const mid = uid('m');
-  const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: m.html + trackPixel(mid), text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
+  const d = await postEmail({action: 'send', to: m.to, subject: m.subject, html: trackMail(m.html, r, mid), text: m.text, fromName: S.settings.emailFromName, replyTo: S.settings.emailReplyTo});
   S.settings.lastEmailed[r.id] = new Date().toISOString();
   const c = calcOf(r);
   S.comms.unshift({id: uid('c'), rid: r.id, date: today(), at: nowHM(), ts: new Date().toISOString(), kind: 'statement', mid, channel: 'מייל', result: 'למידע', note: 'נשלח פירוט חשבון במייל · ' + (c.status === 'credit' ? 'זכות ' + cur(-c.balance) : 'חוב ' + cur(c.debt))});
