@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612270904" data-app>
+<meta name="vaad-build" content="202612270909" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5389,6 +5389,7 @@ async function saTenantSend() {
     m.style.color = '#2d7a4f'; m.textContent = '✅ תודה! העדכון נשלח לוועד הבית.'; ['tuName', 'tuPhone', 'tuPhone2', 'tuEmail', 'tuNote'].forEach(id => $(id).value = ''); }
   catch (e) { m.style.color = '#c0392b'; const em = String(e.raw || e.message || ''); m.textContent = /too_many/.test(em) ? 'נשלחו כבר כמה עדכונים היום. נסה שוב מחר, או פנה לוועד.' : /bad_token/.test(em) ? '❌ הקישור לא תקין או ישן. פנה לוועד לקבלת קישור חדש.' : /disabled/.test(em) ? '❌ הוועד כיבה את האפשרות לעדכן פרטים. פנה לוועד ישירות.' : /too_big/.test(em) ? '❌ הטקסט ארוך מדי.' : '❌ ' + em; }
 }
+const SA_ACK = '<div style="font-size:42px">✅</div><h2 style="margin:6px 0;color:#1f6b45">תודה!</h2><div style="color:#444">אישרת שקיבלת את המייל. זה יופיע באתר של הוועד.</div>';
 async function saasTenant(o, t) {
   document.body.classList.add('tenant'); document.body.classList.remove('locked');
   const v = $('tenantView');
@@ -5397,7 +5398,7 @@ async function saasTenant(o, t) {
   try {
     const d = await saRpc('get_tenant_page', {p_org: o, p_token: t}, true);
     if (!d || !d.html) { v.innerHTML = bad; return; }
-    v.innerHTML = d.html + (d.upd !== false ? saTenantForm() : '') + (d.updated_at ? '<div style="text-align:center;color:#999;font-size:.75rem;padding:0 0 20px;background:#f7f5f0">הנתונים נכונים לתאריך ' + dmy(new Date(d.updated_at)) + '</div>' : '');
+    v.innerHTML = (new URLSearchParams(location.search).get('ack') === '1' ? '<div style="background:#e6f4ea;border-bottom:2px solid #2d7a4f;padding:12px 16px;text-align:center;font-family:Arial,sans-serif">' + SA_ACK.replace('font-size:42px', 'font-size:26px;display:inline;margin-left:6px').replace('<h2 style="margin:6px 0;color:#1f6b45">תודה!</h2>', '<b style="color:#1f6b45">תודה! </b>').replace('<div style="color:#444">', '<span style="color:#444">').replace(/<\/div>$/, '</span>') + '</div>' : '') + d.html + (d.upd !== false ? saTenantForm() : '') + (d.updated_at ? '<div style="text-align:center;color:#999;font-size:.75rem;padding:0 0 20px;background:#f7f5f0">הנתונים נכונים לתאריך ' + dmy(new Date(d.updated_at)) + '</div>' : '');
   } catch (e) { v.innerHTML = bad.replace('הקישור לא תקין', 'לא ניתן לטעון כרגע').replace('ייתכן שהקישור שגוי או ישן. פנה לוועד הבית לקבלת קישור חדש.', esc(e.message)); }
 }
 
@@ -6082,6 +6083,7 @@ function saasInit() {
   document.body.classList.add('saas');
   const p = new URLSearchParams(location.search);
   if (p.get('o') && p.get('t')) { saasTenant(p.get('o'), p.get('t')); return; }
+  if (p.get('ack') === '1') { document.body.classList.add('tenant'); $('tenantView').innerHTML = '<div style="min-height:100vh;background:#f7f5f0;display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:400px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.08)">' + SA_ACK + '</div></div>'; return; }
   document.body.classList.add('locked');
   if (!SBC.url || !SBC.anon) { saSetupScreen(); return; }
   const s = saLS.get('vaadSess'); if (s) { try { SA.sess = JSON.parse(s); } catch (e) {} }
