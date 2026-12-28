@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" data-app>
-<meta name="vaad-build" content="202612271058" data-app>
+<meta name="vaad-build" content="202612280929" data-app>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-app>
 <title data-app>ניהול ועד בית</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" data-app></script>
@@ -5570,15 +5570,15 @@ function saNewOrg() {
 /* ════════ מייל "ברוכים הבאים" לוועד חדש: אתר, משתמש וסיסמה, קוד ועד, קו טלפון, איך מתחילים ════════ */
 function saSetIvrOn(orgId, on) {
   const o = saOrgById(orgId), nm = o ? o.name : '';
-  askConfirm(on ? 'לחבר מחדש את "' + nm + '" למערכת הטלפונית?' : 'לנתק את "' + nm + '" מהמערכת הטלפונית? הטלפון יתייחס לדיירים ולחברי הוועד כאל מתקשרים חדשים שלא רשומים (ישמעו את תפריט המתקשר החדש), והקוד שלו לא יתקבל, ולא יישלחו ממנו הודעות קוליות, צינתוקים ו-SMS. האתר והנתונים ממשיכים לעבוד כרגיל, ואפשר לחבר מחדש בכל זמן.', async () => {
+  if (!confirm(on ? 'לחבר מחדש את "' + nm + '" למערכת הטלפונית?' : 'לנתק את "' + nm + '" מהמערכת הטלפונית? הטלפון יתייחס לדיירים ולחברי הוועד כאל מתקשרים חדשים שלא רשומים (ישמעו את תפריט המתקשר החדש), והקוד שלו לא יתקבל, ולא יישלחו ממנו הודעות קוליות, צינתוקים ו-SMS. האתר והנתונים ממשיכים לעבוד כרגיל, ואפשר לחבר מחדש בכל זמן.')) return; (async () => {
     try { await saRpc('admin_set_ivr_on', {p_org: orgId, p_on: !!on}); toast(on ? '📞 "' + nm + '" חובר מחדש לטלפון' : '📵 "' + nm + '" נותק מהטלפון'); saAdminLoad(); } catch (e) { toast('❌ ' + e.message, true); }
-  });
+  })();
 }
 async function saSetKind(orgId, kind) {
   const o = saOrgById(orgId);
-  askConfirm('לשנות את "' + (o ? o.name : '') + '" ל' + (kind === 'shul' ? '🕍 בית כנסת' : '🏢 ועד בית') + '? הנתונים לא משתנים — רק המונחים והתוספות באתר ובטלפון.', async () => {
+  if (!confirm('לשנות את "' + (o ? o.name : '') + '" ל' + (kind === 'shul' ? '🕍 בית כנסת' : '🏢 ועד בית') + '? הנתונים לא משתנים — רק המונחים והתוספות באתר ובטלפון.')) return; (async () => {
     try { await saRpc('admin_set_org_kind', {p_org: orgId, p_kind: kind}); toast('✅ עודכן'); saAdminLoad(); } catch (e) { toast('❌ ' + e.message, true); }
-  });
+  })();
 }
 async function saSendWelcome(orgId, name, to, user, pass, until, kind) {
   if (kind == null) { try { kind = (await saRpc('admin_org_kinds'))[orgId]; } catch (e) {} }
@@ -6288,7 +6288,7 @@ function savePledge(more) {
 }
 function deletePledge(rid, pid) {
   const r = resById(rid); if (!r) return;
-  askConfirm('למחוק את ' + (isShul() ? 'הנדר' : 'החיוב') + '?', () => { r.pledges = (r.pledges || []).filter(p => p.id !== pid); save(); refresh(); });
+  askConfirm('🗑 מחיקה', 'למחוק את ' + (isShul() ? 'הנדר' : 'החיוב') + '?', () => { r.pledges = (r.pledges || []).filter(p => p.id !== pid); save(); refresh(); });
 }
 
 /* ─── יארצייטים (תאריך עברי) ─── */
@@ -6355,7 +6355,7 @@ function saveYahr() {
   r.yahr = (r.yahr || []).filter(x => x.id !== y.id).concat([y]);
   closeModal('yahrModal'); save(); yahrTasks(); refresh(); toast('🕯 נשמר: ' + name + ' — ' + hebLabel(y.d, y.m));
 }
-function deleteYahr(rid, yid) { const r = resById(rid); if (!r) return; askConfirm('למחוק את היארצייט?', () => { r.yahr = (r.yahr || []).filter(x => x.id !== yid); save(); refresh(); }); }
+function deleteYahr(rid, yid) { const r = resById(rid); if (!r) return; askConfirm('🗑 מחיקה', 'למחוק את היארצייט?', () => { r.yahr = (r.yahr || []).filter(x => x.id !== yid); save(); refresh(); }); }
 /** משימה לגבאים לפני כל יארצייט (פעם אחת לכל שנה) — עם התזכורות הרגילות של המשימות במייל */
 function yahrTasks() {
   if (!S.residents.some(r => (r.yahr || []).length) || (typeof SA !== 'undefined' && SA.readOnly)) return;
